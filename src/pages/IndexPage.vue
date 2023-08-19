@@ -1,17 +1,16 @@
 <template>
-    <div id="q-app"
-         style="height: 100vh">
-
-        <q-btn @click="read">read</q-btn>
-        <q-btn @click="write">write</q-btn>
-
-        <q-input v-model="message"></q-input>
-        <div>{{ read_result }}</div>
+    <div id="q-app">
 
         <div class="file-input q-ma-lg">
-            <DropfileInput :height="'100px'"
-                           v-model:data="data" />
+            <DropfileInput v-model:password="password"
+                           @on-attach-file="on_attached_file" />
 
+            <CanvasForm :data_url="data_url"
+                        v-model:message="message"
+                        v-model:password="password"
+                        v-model:title="title"
+                        @share="on_share"
+                        @download="on_download" />
         </div>
     </div>
 </template>
@@ -19,32 +18,77 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import DropfileInput from 'src/components/DropfileInput.vue';
+import CanvasForm from 'src/components/CanvasForm.vue';
 
 import { get_proto_reader, get_proto_writer } from 'src/lib/proto';
-import { SSL_OP_SSLEAY_080_CLIENT_DH_BUG } from 'constants';
 
-const data = ref();
-const message = ref('');
+//const data = ref();
 const read_result = ref('');
+const data_url = ref('');
+
+const password = ref('');
+const message = ref('');
+const title = ref('');
 
 
 function on_data() {
     console.log({ data: data.value })
 }
 
-async function read() {
-    const reader = get_proto_reader(data.value);
-    read_result.value = '';
+function read_data_url(file: File) {
+    const reader = new FileReader();
 
-    for (let i = 0; i < 40; i++) {
-        const data = await reader?.getReader().read()
-        if (!data) {
-            console.log('no more data', { data })
-            break;
-        }
-        console.log('read data', { data })
-        read_result.value += data;
+    reader.readAsDataURL(file);
+    reader.onload = (e) => {
+        data_url.value = reader.result;
     }
+}
+
+// function read_array_buffer(attached_file: File) {
+//     const reader = new FileReader();
+//     reader.readAsArrayBuffer(attached_file);
+//     reader.onload = (e) => {
+//         console.log({ e })
+//         const buffer = reader.result as ArrayBuffer;
+//         data.value = buffer;
+//     }
+// }
+
+function on_attached_file(file: File) {
+    read_data_url(file);
+    //read_array_buffer(file);
+}
+
+function data_url_to_file(data_url: string, filename: string) {
+    let arr = data_url.split(',');
+    let mimeType = arr[0].match(/:(.*?);/)[1];
+    let decodedData = atob(arr[1]);
+    let lengthOfDecodedData = decodedData.length;
+
+    console.log({ mimeType, lengthOfDecodedData });
+    let u8array = new Uint8Array(lengthOfDecodedData);
+    while (lengthOfDecodedData--) {
+        u8array[lengthOfDecodedData] = decodedData.charCodeAt(lengthOfDecodedData);
+    }
+    return new File([u8array], filename, { type: mimeType });
+};
+
+async function on_download() {
+
+}
+
+async function on_share() {
+
+}
+
+async function read() {
+    const file = data_url_to_file(image_cache.src, 'my photo');
+    console.log({ file, canshare: navigator.canShare({ files: [file] }) })
+    navigator.share({
+        title: 'Web Share API Polyfill',
+        text: 'A polyfill for the Share API. Use it to share in both desktops and mobile devices.',
+        files: [file],
+    });
 }
 
 function write() {
@@ -53,14 +97,6 @@ function write() {
     writer.close();
 
 }
-
-watch(
-    data,
-    _ => {
-        on_data();
-    }
-)
-
 </script>
 
 <style>

@@ -6,21 +6,29 @@ const { encrypt, decrypt } = require('./crypto');
 describe('crypto test', () => {
     it('encrypt -> decrypt', async () => {
 
-        const PLAIN = 'some long message';
-        const PASSWORD = 'my password';
+        const tests = [
+            ['some message 1', 'some password'],
+            ['my very long message', 'no more password'],
+            ['another long message', 'which password?']
+        ]
+
+        for (const test of tests) {
+            const plain = test[0];
+            const pass = test[1];
+            const encrypted_message = await encrypt({
+                plaintext: plain,
+                password: pass,
+            })
+
+            const decr = await decrypt({
+                message: encrypted_message,
+                password: pass
+            });
+
+            expect(decr).toBe(plain);
+        }
 
 
-        const encrypted_message = await encrypt({
-            plaintext: PLAIN,
-            password: PASSWORD,
-        })
-
-        const decr = await decrypt({
-            message: encrypted_message,
-            password: PASSWORD
-        });
-
-        expect(decr).toBe(PLAIN);
     })
 
     it('decoder test', async () => {

@@ -1,106 +1,91 @@
 <template>
-    <div class="main">
-        <q-file color="grey-3"
-                outlined
-                label-color="orange"
-                v-model="file"
-                label="Label"
-                class="dropfile content-center"
-                @update:model-value="on_file">
+    <div class="dropfile">
+        <div class="relative-position no-wrap">
+            <div class="full-width text-center">
+                <span class="cursor-pointer">
+                    <div><q-icon class="input-icon text-h2"
+                                name="system_update_alt_outlined"
+                                color="orange" />
+                    </div>
+                    <div v-if="isEmpty(filename)"
+                         class="cursor-pointer text-h5 text-orange flex flex-center">drop file</div>
 
-            <template #label>
-                <div class="label text-h4 text-center space-x-5">
-                    <q-icon class="q-ma-sm"
-                            name="system_update_alt_outlined"
-                            color="orange" />
-                    <span class="ml-400 text-h5">drop file</span>
-                </div>
-            </template>
+                    <div v-if="!isEmpty(filename)"
+                         class="q-mt-md cursor-pointer text-black flex flex-center">{{ filename }}</div>
+                </span>
 
-        </q-file>
-
-        <q-img ref="img"
-               :src="img_src">
-            <div class="absolute-top text-subtitle1">
-                <q-input input-class="text-orange"
-                         label-color="orange"
-                         label="Input Password"
-                         v-model="password"
-                         :type="is_pwd ? 'password' : 'text'"
-                         class="">
-                    <template v-slot:prepend>
-                        <q-icon :name="is_pwd ? 'visibility' : 'visibility_off'"
-                                color="orange"
-                                @click="is_pwd = !is_pwd" />
-                    </template>
-                </q-input>
-                <div style="background-color: black; opacity: .7;">
-                    <q-icon :name="is_reveal ? 'visibility' : 'visibility_off'"
-                            color="orange"
-                            class="q-ml-sm"
-                            @click="is_reveal = !is_reveal" />
-                    <span v-if="is_reveal"
-                          class="q-ml-md">{{ message }}</span>
-                </div>
             </div>
-        </q-img>
+
+            <q-input type="file"
+                     tabindex="-1"
+                     :model-value="input_file"
+                     @update:model-value="on_file"
+                     class="input-file absolute-full fit cursor-pointer">
+                <template #label></template>
+            </q-input>
+
+            <q-input type="text"
+                     class="q-px-sm"
+                     :model-value="url_input"
+                     label=" Paste Link Copied from Instagram, Facebook or other photos from internet">
+                <template v-slot:prepend>
+                    <q-icon name="content_paste"
+                            @click="on_url_content_paste"
+                            color="blue"
+                            class="cursor-pointer" />
+                </template>
+            </q-input>
+        </div>
+
+
+
 
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { isEmpty } from 'lodash';
 
 const props = defineProps({
-    height: String,
-    data: ArrayBuffer
+    width: String,
+    message: String,
+    password: String,
 })
 
-const emit = defineEmits<{
-    (e: 'update:data', data: ArrayBuffer): void
+const emits = defineEmits<{
+    (e: 'on-attach-file', file: File): void
 }>()
 
-const is_reveal = ref(true);
-const is_pwd = ref(true);
-const file = ref();
-const img_src = ref();
-const password = ref('');
-const message = ref('<no-message>')
+const input_file = ref();
+const url_input = ref('');
+const filename = ref('');
 
-function read_data_url(attached_file: File) {
-    console.log({ attached_file })
-    const reader = new FileReader();
-
-    reader.readAsDataURL(attached_file);
-    reader.onload = (e) => {
-        img_src.value = reader.result;
-    }
+async function on_url_content_paste() {
+    const text = await navigator.clipboard.readText();
+    url_input.value = text;
 }
 
-function read_array_buffer(attached_file: File) {
-    const reader = new FileReader();
-    reader.readAsArrayBuffer(attached_file);
-    reader.onload = (e) => {
-        console.log({ e })
-        const buffer = reader.result as ArrayBuffer;
-        emit('update:data', buffer);
+function on_file(attached_files: FileList) {
+    if (!attached_files.length) {
+        return;
     }
-}
 
-function on_file(attached_file: File) {
-    read_data_url(attached_file);
-    read_array_buffer(attached_file);
+    const file = attached_files.item(0);
+    filename.value = file?.name;
+    emits('on-attach-file', file);
 }
 
 </script>
 
 <style>
-.dropfile .q-field__control {
-    height: v-bind('props.height');
+.dropfile {
+    border: 1px solid #e1e1e1;
+    width: v-bind('props.width')
 }
 
-.dropfile .q-field__label {
-    width: 100%;
+.dropfile .q-field__control {
+    height: v-bind('props.height');
 }
 
 .dropfile .q-field__label .q-icon {
@@ -110,5 +95,29 @@ function on_file(attached_file: File) {
 .dropfile .q-field__native>div {
     width: 100%;
     text-align: center;
+}
+
+.dropfile .canvas {
+    width: v-bind('props.width');
+}
+
+.dropfile .q-img__content .text-subtitle1 {
+    width: v-bind('props.width');
+    display: v-bind('img_subtitle1');
+}
+
+.dropfile .input-icon {
+    display: inline-block;
+}
+
+.dropfile .input-file .q-field__native {
+    opacity: 0;
+}
+
+input[type='file'] {
+    opacity: 0;
+    cursor: pointer;
+    font-size: 0;
+    position: absolute;
 }
 </style>
