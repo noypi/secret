@@ -1,32 +1,65 @@
-import { isString } from 'lodash';
+import {
+    ReadableStream,
+    WritableStream
+} from 'node:stream/web';
+import { isString, merge } from 'lodash';
 
 const BITS_COUNT = 8;
-const OFFSET_START = 20;
-const mark_start = 'saif';
-const mark_end = '\n';
+const MARK_START = 'saif';
+const MARK_END_BYTE = 0;
 
-const readbit = (b) => (b & 0x01) ^ 0x01; // xor reverse 1 to 0, etc..
-const writebit = (b, bit) => (b & (bit ^ 0xff)); // set rightmost bit of b
+const readbit = (b: number) => (b & 0x01) ^ 0x01; // xor reverse 1 to 0, etc..
+const writebit = (b: number, bit: number) => {
+    // set rightmost bit of b
+    return {
+        0: (b & 0xf7),
+        1: (b | 0x01)
+    }[bit];
+};
 
-export function get_proto_reader(buffer: ArrayBuffer) {
+interface ProtoOpts {
+    mark_start?: string;
+}
+
+export function get_proto(buffer: Buffer, opts: ProtoOpts = {}) {
+    const {
+        mark_start = MARK_START
+    } = opts;
+
+    //const reader =
+
+    return {
+        get_stream_reader: () => get_proto_reader(buffer, { mark_start }),
+        get_stream_writer: () => get_proto_writer(buffer, { mark_start })
+    }
+}
+
+
+export function get_proto_reader(buffer: ArrayBuffer, opts: ProtoOpts) {
+    //console.debug('get_proto_reader', { buffer });
+
+    const {
+        mark_start = MARK_START
+    } = opts;
+
     const gen_byte = get_byte_generator(buffer);
     const mark_arr = Array.from({
-        length: mark_start.length * 8
+        length: mark_start.length
     },
         () => gen_byte.next().value
     );
 
-    console.log('mark_arr', { mark_arr, code: String.fromCharCode(... (new Uint8Array(mark_arr))) })
-
-    if (String.fromCharCode(...(new Uint8Array(mark_arr))) !== mark_start) {
+    const mark = mark_arr.join('');
+    //console.debug({ mark, mark_arr, mark_start });
+    if (mark !== mark_start) {
         return null;
     }
 
     return get_reader(gen_byte);
 }
 
-function get_reader(gen_byte) {
-    return new ReadableStream({
+function get_reader(gen_byte: IterableIterator<string>) {
+    const reader = new ReadableStream({
         async pull(controller) {
             const { value, done } = gen_byte.next();
 
@@ -34,25 +67,31 @@ function get_reader(gen_byte) {
                 controller.close();
             }
             else {
+                //console.log('enqueue', { value })
                 controller.enqueue(value);
             }
         },
     });
+
+    return reader;
 }
 
-export function get_proto_writer(buffer: ArrayBuffer) {
+export function get_proto_writer(buffer: ArrayBuffer, opts: ProtoOpts) {
+    const {
+        mark_start = MARK_START
+    } = opts;
 
     const buff = Buffer.from(buffer);
 
-    console.log('buff at beginning', { buff: Array.from({ length: mark_start.length }, (v, index) => buff[index]) })
+    //console.debug('buff at beginning', { buff: Array.from({ length: mark_start.length }, (v, index) => buff[index]) })
 
     let offset = 0;
     let aborted = false;
     let closed = false;
     const max_length = Math.floor(buff.byteLength / 4);
 
-    function write_data(chunk) {
-        console.log('chunk type', typeof chunk, { chunk })
+    function write_data(chunk: string) {
+        //console.debug('chunk type', typeof chunk, { chunk })
         if (!isString(chunk)) {
             throw new Error('only supports string type to write for now');
         }
@@ -69,19 +108,17 @@ export function get_proto_writer(buffer: ArrayBuffer) {
 
             for (const c of to_write) {
                 const buff_offset = offset * BITS_COUNT;
-                console.log('to write and buffoffset', { to_write, buff_offset });
+                //console.debug('to write and buffoffset', { to_write, buff_offset });
 
                 if (aborted) {
                     reject('aborted');
                     break;
-                } else if ((offset + BITS_COUNT) >= max_length) {
+                } else if ((buff_offset + BITS_COUNT) >= buff.byteLength) {
                     reject('out of bounds');
                     return;
                 }
 
                 putc(buff, buff_offset, c);
-
-                console.log({ offset })
                 offset++;
             }
 
@@ -99,11 +136,8 @@ export function get_proto_writer(buffer: ArrayBuffer) {
         },
 
         close() {
-            write_data('\n');
+            write_data(String.fromCharCode(MARK_END_BYTE));
             closed = true;
-
-            console.log('buff at close()', { buff })
-            console.log('buff at beginning', { buff: Array.from({ length: mark_start.length * BITS_COUNT }, (v, index) => buff[index]) })
         },
 
         abort() {
@@ -112,53 +146,58 @@ export function get_proto_writer(buffer: ArrayBuffer) {
     })
 }
 
-function putc(buff: Buffer, offset, c) {
-    c = c.charCodeAt(0);
-    console.log('putc', c);
+function putc(buff: Buffer, offset: number, c: string) {
+    const cn = c.charCodeAt(0);
 
-    const cbuff = new Uint8Array(BITS_COUNT);
     for (let i = 0; i < BITS_COUNT; i++) {
-        console.log('c >> i :', c >> i, { c, b: c.toString(2) })
-        cbuff[i] = readbit(c >> i);
+        // reverse, minus 1 to make BITS_COUNT start at 7
+        const buff_offset = offset + (BITS_COUNT - i - 1);
+        const bit = readbit(cn >> i);
+        const wbit = writebit(buff[buff_offset], bit);
+        buff[buff_offset] = wbit;
     }
-    cbuff.reverse();
-    for (let i = 0; i < BITS_COUNT; i++) {
-        buff[offset + i] = writebit(buff[offset + i], cbuff[i]);
-    }
-
-    console.log('after', { cbuff })
 }
 
-function readc(buff: Buffer, offset) {
+function readc(buff: Buffer, offset: number) {
     const cbuff = new Uint8Array(BITS_COUNT);
     for (let i = 0; i < BITS_COUNT; i++) {
-        cbuff[i] = readbit(buff[offset + i]) << (BITS_COUNT - i);
+        const rbit = readbit(buff[offset + i]) << (BITS_COUNT - i - 1);
+        cbuff[i] = rbit;
+        //console.debug({ rbit, rbin: rbit.toString(16) });
     }
 
+    //console.debug('readc ', { cbuff, c_code: String.fromCharCode(...cbuff) })
     return cbuff.reduce((acc, curr) => acc | curr, 0);
 }
 
-function* get_byte_generator(buffer: ArrayBuffer) {
+function* get_byte_generator(buffer: ArrayBuffer): IterableIterator<string> {
     const buff = Buffer.from(buffer)
-    const max_length = Math.floor(buff.byteLength / 4);
+    const max_length = Math.floor(buff.byteLength / BITS_COUNT);
 
     for (let offset = 0; offset < max_length; offset++) {
-
-        console.log('get_byte_generator', { offset, max_length });
-
-        const buff_offset = offset * 4;
-        if ((buff_offset + 4) >= buffer.byteLength) {
+        if (offset >= max_length) {
             break;
         }
 
-        const byte = (readbit(buff[buff_offset]) << 3)
-            | (readbit(buff[buff_offset + 1]) << 2)
-            | (readbit(buff[buff_offset + 2]) << 1)
-            | readbit(buff[buff_offset + 3]);
+        const buff_offset = offset * BITS_COUNT;
+        const byte = readc(buff, buff_offset);
+        //console.debug({ byte, b: byte.toString(2).padStart(8, '0'), buff_offset, c_code: String.fromCharCode(byte) })
 
-        console.log({ byte, b: byte.toString(2) })
-        yield (byte);
-        offset++;
+        if (byte === MARK_END_BYTE) {
+            break;
+        }
+
+        yield (String.fromCharCode(byte));
+
     }
 }
 
+export async function* get_reader_iterator(stream: ReadableStream): AsyncIterable<string> {
+    const reader = stream.getReader();
+    for (let { value, done } = await reader.read();
+        !done;
+        { value, done } = await reader.read()) {
+        yield (value);
+    }
+
+}
