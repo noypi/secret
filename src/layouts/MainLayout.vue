@@ -8,7 +8,7 @@
                 <q-toolbar-title class="cursor-pointer"
                                  @click="$router.push('/')">
                     <q-avatar>
-                        <img src="/images/logo-filled-114x114.png">
+                        <img src="/images/send-lock.png">
                     </q-avatar>
                     secret.migraso.org
                 </q-toolbar-title>
@@ -28,7 +28,24 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
+import { onMounted } from 'vue';
+import { useUserStore } from 'src/stores/user';
 
+const $user = useUserStore();
 const $router = useRouter();
+
+onMounted(async () => {
+    const token_info = await $user.google_token_info()
+        .catch(error => {
+            return {};
+        });
+    console.log({ token_info });
+    if (!token_info.expires_in) {
+        await $user.remove_google_access_token();
+    }
+
+    const folderid = await $user.get_drive_folder_id();
+    console.log({ folderid })
+});
 
 </script>

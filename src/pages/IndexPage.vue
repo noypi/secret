@@ -1,5 +1,8 @@
 <template>
     <div id="q-app">
+        <p class="text-center q-mt-sm">
+            Hide secret message in photos.
+        </p>
 
         <div class="file-input q-ma-lg">
             <DropfileInput v-model:password="password"

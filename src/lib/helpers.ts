@@ -3,6 +3,7 @@
 //     TextDecoder
 // } from 'util';
 import * as base64 from 'js-base64';
+import { getCurrentInstance } from 'vue';
 
 const decoder = new TextDecoder('utf8');
 const encoder = new TextEncoder();
@@ -22,3 +23,9 @@ export function data_url_to_file(data_url: string, filename: string, mime_type: 
     }
     return new File([u8], filename, { type: mime_type });
 };
+
+// use only on setup script
+export function getSetupInstanceProperties() {
+    const app = getCurrentInstance();
+    return app?.appContext.config.globalProperties;
+}

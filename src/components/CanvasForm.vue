@@ -82,7 +82,7 @@
 
                 <q-input input-class="text-white text-weight-medium text-h6"
                          label-color="orange"
-                         label="Write your message"
+                         label="Write your message (upload photos to Google drive before sharing)"
                          v-model="message"
                          filled
                          type="textarea"
@@ -95,6 +95,13 @@
                            color="primary"
                            icon="download"
                            @click="on_download" />
+                    <q-btn v-if="isReady && show_google_signin"
+                           class=""
+                           square
+                           color="secondary"
+                           icon="eva-google-outline"
+                           label="signin to google"
+                           @click="login" />
                     <q-btn v-if="show_share_btn"
                            class=""
                            square
@@ -112,13 +119,22 @@
 </template>
 
 <script setup lang="ts">
+import { useQuasar } from 'quasar';
 import { computed, onMounted, ref, watch } from 'vue';
 import { isEmpty, debounce } from 'lodash';
+// https://vue3-google-signin.vercel.app/components/google-signin-button.html
+import {
+    useTokenClient,
+    type AuthCodeFlowSuccessResponse,
+    type AuthCodeFlowErrorResponse
+} from "vue3-google-signin";
 import * as png_encoder from 'fast-png';
 import * as jpeg_encoder from 'jpeg-js';
 import { get_proto, get_reader_iterator } from 'src/lib/proto';
 import { base64_u8, data_url_to_file } from 'src/lib/helpers';
 import { encrypt, decrypt } from 'src/lib/crypto';
+import { useUserStore } from 'src/stores/user';
+import { getSetupInstanceProperties } from 'src/lib/helpers';
 
 const props = defineProps({
     data_url: String,
@@ -143,11 +159,15 @@ const emits = defineEmits<{
     (e: 'download', download: DownloadEventParams): void
 }>()
 
+const $q = useQuasar();
+const $user = useUserStore();
+const { $axios } = getSetupInstanceProperties();
 
 const is_edit = ref(false);
 const is_pwd = ref(true);
 const show_download_btn = ref(true);
 const show_share_btn = ref(false);
+const show_google_signin = ref(true);
 
 const canvas = ref(null);
 const title = ref('');
@@ -162,10 +182,28 @@ const image_cache = new Image();
 image_cache.onload = on_load_image_cache;
 
 const image_logo = new Image();
-
 const img_subtitle1 = ref('none');
 
+const { isReady, login } = useTokenClient({
+    disableAutomaticPrompt: true,
+    onSuccess: on_google_signin_success,
+    onError: on_google_signin_error,
+    scope: [
+        'https://www.googleapis.com/auth/drive.appdata',
+        'https://www.googleapis.com/auth/drive.file',
+        'https://www.googleapis.com/auth/drive.install'
+    ]
+});
+
 const debounce_decrypt_message = debounce(decrypt_message, 500);
+
+async function on_google_signin_success(response: AuthCodeFlowSuccessResponse) {
+    show_google_signin.value = false;
+    await $user.set_google_access_token(response.access_token);
+}
+
+function on_google_signin_error(error: AuthCodeFlowErrorResponse) {
+}
 
 function embed_logo(ctx) {
     ctx.drawImage(
@@ -304,8 +342,10 @@ function reset_data() {
     secret_password_error_message.value = '';
 }
 
-onMounted(() => {
+onMounted(async () => {
     image_logo.src = '/images/branding.png';
+    show_google_signin.value = !(await $user.is_google_signin());
+    console.log('show google btn', show_google_signin.value)
 });
 
 watch(
@@ -316,7 +356,7 @@ watch(
         img_subtitle1.value = isEmpty(val) ? 'none' : 'block';
 
         const file = data_url_to_file(val as string, 'some file')
-        show_share_btn.value = navigator.canShare && navigator.canShare({ files: [file] });
+        show_share_btn.value = false; //navigator.canShare && navigator.canShare({ files: [file] });
     }
 )
 

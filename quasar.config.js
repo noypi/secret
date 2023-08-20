@@ -32,6 +32,7 @@ module.exports = configure(function (/* ctx */) {
         boot: [
             'polyfills',
             'global',
+            'google-sigin',
             'i18n',
             'axios',
         ],
@@ -47,7 +48,7 @@ module.exports = configure(function (/* ctx */) {
             // 'ionicons-v4',
             // 'mdi-v5',
             // 'fontawesome-v6',
-            // 'eva-icons',
+            'eva-icons',
             // 'themify',
             // 'line-awesome',
             // 'roboto-font-latin-ext', // this or either 'roboto-font', NEVER both!
@@ -58,6 +59,10 @@ module.exports = configure(function (/* ctx */) {
 
         // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#build
         build: {
+            alias: {
+                //'stream': 'web-streams-polyfill'
+            },
+
             target: {
                 browser: ['es2019', 'edge88', 'firefox78', 'chrome87', 'safari13.1'],
                 node: 'node16'
@@ -118,7 +123,9 @@ module.exports = configure(function (/* ctx */) {
             // directives: [],
 
             // Quasar plugins
-            plugins: []
+            plugins: [
+                'LocalStorage'
+            ]
         },
 
         // animations: 'all', // --- includes all animations

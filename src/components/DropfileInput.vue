@@ -8,7 +8,7 @@
                                 color="orange" />
                     </div>
                     <div v-if="isEmpty(filename)"
-                         class="cursor-pointer text-h5 text-orange flex flex-center">drop file</div>
+                         class="cursor-pointer text-h5 text-orange flex flex-center">select photo</div>
 
                     <div v-if="!isEmpty(filename)"
                          class="q-mt-md cursor-pointer text-black flex flex-center">{{ filename }}</div>
