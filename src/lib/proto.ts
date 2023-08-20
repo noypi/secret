@@ -12,7 +12,7 @@ const readbit = (b: number) => (b & 0x01) ^ 0x01; // xor reverse 1 to 0, etc..
 const writebit = (b: number, bit: number) => {
     // set rightmost bit of b
     return {
-        0: (b & 0xf7),
+        0: (b & 0xfe),
         1: (b | 0x01)
     }[bit];
 };
@@ -21,7 +21,7 @@ interface ProtoOpts {
     mark_start?: string;
 }
 
-export function get_proto(buffer: Buffer, opts: ProtoOpts = {}) {
+export function get_proto(buffer: Buffer | Uint8ClampedArray, opts: ProtoOpts = {}) {
     const {
         mark_start = MARK_START
     } = opts;
@@ -35,7 +35,7 @@ export function get_proto(buffer: Buffer, opts: ProtoOpts = {}) {
 }
 
 
-export function get_proto_reader(buffer: ArrayBuffer, opts: ProtoOpts) {
+export function get_proto_reader(buffer: Buffer | Uint8ClampedArray, opts: ProtoOpts) {
     //console.debug('get_proto_reader', { buffer });
 
     const {
@@ -76,12 +76,11 @@ function get_reader(gen_byte: IterableIterator<string>) {
     return reader;
 }
 
-export function get_proto_writer(buffer: ArrayBuffer, opts: ProtoOpts) {
+export function get_proto_writer(buff: Buffer | Uint8ClampedArray, opts: ProtoOpts) {
     const {
         mark_start = MARK_START
     } = opts;
 
-    const buff = Buffer.from(buffer);
 
     //console.debug('buff at beginning', { buff: Array.from({ length: mark_start.length }, (v, index) => buff[index]) })
 
@@ -146,7 +145,7 @@ export function get_proto_writer(buffer: ArrayBuffer, opts: ProtoOpts) {
     })
 }
 
-function putc(buff: Buffer, offset: number, c: string) {
+function putc(buff: Buffer | Uint8ClampedArray, offset: number, c: string) {
     const cn = c.charCodeAt(0);
 
     for (let i = 0; i < BITS_COUNT; i++) {
@@ -158,7 +157,7 @@ function putc(buff: Buffer, offset: number, c: string) {
     }
 }
 
-function readc(buff: Buffer, offset: number) {
+function readc(buff: Buffer | Uint8ClampedArray, offset: number) {
     const cbuff = new Uint8Array(BITS_COUNT);
     for (let i = 0; i < BITS_COUNT; i++) {
         const rbit = readbit(buff[offset + i]) << (BITS_COUNT - i - 1);
@@ -170,8 +169,7 @@ function readc(buff: Buffer, offset: number) {
     return cbuff.reduce((acc, curr) => acc | curr, 0);
 }
 
-function* get_byte_generator(buffer: ArrayBuffer): IterableIterator<string> {
-    const buff = Buffer.from(buffer)
+function* get_byte_generator(buff: Buffer | Uint8ClampedArray): IterableIterator<string> {
     const max_length = Math.floor(buff.byteLength / BITS_COUNT);
 
     for (let offset = 0; offset < max_length; offset++) {

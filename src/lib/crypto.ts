@@ -1,23 +1,19 @@
-import {
-    webcrypto
-} from 'node:crypto';
-import {
-    TextEncoder,
-    TextDecoder
-} from 'util';
+// import {
+//     webcrypto
+// } from 'node:crypto';
 import {
     isEmpty
 } from 'lodash';
+import {
+    encode_str,
+    decode_str
+} from 'src/lib/helpers';
 
 const IV_SIZE = 16;
 const SALT_SIZE = 12;
 
-const { subtle } = webcrypto;
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-const encode_str = (s) => encoder.encode(s);
-const dencode_str = (b) => decoder.decode(b);
+//const { subtle } = webcrypto ?? Crypto;
+const { subtle } = crypto;
 
 const to_base64 = (abuff: ArrayBuffer) => Buffer.from(abuff).toString('base64');
 const from_base64 = (base64: string) => Buffer.from(base64, 'base64');
@@ -25,7 +21,6 @@ const from_base64 = (base64: string) => Buffer.from(base64, 'base64');
 interface EncryptParams {
     plaintext: string;
     password: string;
-    salt: string;
 }
 
 interface EncryptedMessage {
@@ -100,6 +95,6 @@ export async function decrypt({ password, message }: DecryptParams) {
     const key = await derive_key(key_material, salt);
 
     const decrypted = await subtle.decrypt({ name: "AES-CBC", iv: vector }, key, encrypted);
-    return dencode_str(decrypted);
+    return decode_str(decrypted);
 }
 

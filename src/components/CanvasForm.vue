@@ -2,17 +2,60 @@
     <div class="canvas-form relative-position no-wrap q-mt-sm">
         <div class="q-img__content full-width">
             <div v-if="!is_edit"
-                 class="text-subtitle1">
-                <q-btn round
-                       color="orange"
-                       icon="edit"
-                       @click="is_edit = !is_edit" />
+                 :class="{ 'full-width': !isEmpty(secret_message) }"
+                 class="text-subtitle1 row">
+                <span class="col">
+                    <q-btn round
+                           color="orange"
+                           icon="edit"
+                           @click="is_edit = !is_edit" />
+                </span>
+                <span v-if="secret_password_required"
+                      class="q-ml-md text-orange text-h6">
+                    Secret Message Detected
+                </span>
+                <span v-if="secret_password_required"
+                      class="q-ml-lg col">
+                    <q-input input-class="text-white text-h6"
+                             label-color="orange"
+                             label="Password Required"
+                             v-model="password"
+                             :error="!isEmpty(secret_password_error_message)"
+                             :error-message="secret_password_error_message"
+                             @update:model-value="debounce_decrypt_message"
+                             :type="is_pwd ? 'password' : 'text'"
+                             class="">
+                        <template v-slot:prepend>
+                            <q-icon :name="is_pwd ? 'visibility' : 'visibility_off'"
+                                    color="orange"
+                                    @click="is_pwd = !is_pwd" />
+                        </template>
+                    </q-input>
+                </span>
+                <span v-if="!isEmpty(secret_message)"
+                      class="q-ml-lg full-width">
+                    <q-input class=""
+                             input-class="text-subtitle1 text-white"
+                             label-color="orange"
+                             label="Secret Message"
+                             filled
+                             type="textarea"
+                             v-model="secret_message"
+                             readonly />
+                </span>
             </div>
 
             <div v-if="is_edit"
                  class="text-subtitle1 full-width text-orange">
 
-                <q-input input-class="text-white text-h6"
+                <span class="">
+                    <q-btn round
+                           color="orange"
+                           icon="email"
+                           @click="is_edit = !is_edit" />
+                </span>
+
+                <q-input input-class="text-white text-h8"
                          label-color="orange"
                          label="Title"
                          v-model="title"
@@ -50,12 +93,14 @@
                            class=""
                            square
                            color="primary"
-                           icon="download" />
+                           icon="download"
+                           @click="on_download" />
                     <q-btn v-if="show_share_btn"
                            class=""
                            square
                            color="secondary"
-                           icon="share" />
+                           icon="share"
+                           @click="on_share" />
                 </div>
             </div>
 
@@ -68,38 +113,59 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { isEmpty } from 'lodash';
+import { isEmpty, debounce } from 'lodash';
+import { encode } from 'fast-png';
+import { get_proto, get_reader_iterator } from 'src/lib/proto';
+import { base64_u8, data_url_to_file } from 'src/lib/helpers';
+import { encrypt, decrypt } from 'src/lib/crypto';
 
 const props = defineProps({
     data_url: String,
     width: String,
 })
 
+export interface DownloadEventParams {
+    data_url: string;
+    filename: string;
+}
+
+export interface ShareEventParams {
+    file: File;
+    filename: string;
+}
+
 const emits = defineEmits<{
     (e: 'update:password', password: string): void
     (e: 'update:title', title: string): void
     (e: 'update:message', message: string): void
-    (e: 'share'): void
-    (e: 'download'): void
+    (e: 'share', share: ShareEventParams): void
+    (e: 'download', download: DownloadEventParams): void
 }>()
+
 
 const is_edit = ref(false);
 const is_pwd = ref(true);
 const show_download_btn = ref(true);
-const show_share_btn = ref(true);
+const show_share_btn = ref(false);
 
 const canvas = ref(null);
 const title = ref('');
 const password = ref('');
 const message = ref('');
+const secret_password_required = ref(false);
+const secret_message_json = ref(null);
+const secret_message = ref('');
+const secret_password_error_message = ref('');
 
 const image_cache = new Image();
 image_cache.onload = on_load_image_cache;
 const img_subtitle1 = ref('none');
 
+const debounce_decrypt_message = debounce(decrypt_message, 500);
+
 
 function on_load_image_cache() {
-    const ctx = canvas.value.getContext('2d');
+    const ctx = canvas.value.getContext('2d', { willReadFrequently: true });
 
     canvas.value.height = image_cache.height;
     canvas.value.width = image_cache.width;
@@ -108,24 +174,149 @@ function on_load_image_cache() {
         0, 0, image_cache.width, image_cache.height
     );
 
-    ctx.font = '30px Comic Sans MS';
-    ctx.fillStyle = 'white';
-    ctx.textAlign = 'center';
-    const message_text = 'Hello worlds'
-    ctx.fillText(message_text, 100, 30);
+    try_read_message();
+
+    // ctx.font = '30px Comic Sans MS';
+    // ctx.fillStyle = 'white';
+    // ctx.textAlign = 'center';
+    // const message_text = 'Hello worlds'
+    // ctx.fillText(message_text, 100, 30);
 }
 
-function on_focus(e) {
-    console.log({ e }, e.type)
+async function on_download() {
+    const u8 = await inject_message();
+    emits('download', {
+        filename: title.value,
+        data_url: 'data:image/png;base64,' + base64_u8(u8)
+    })
+}
 
+async function on_share() {
+    const u8 = await inject_message();
+    const data = base64_u8(u8);
+    const file = data_url_to_file(data, title.value, 'image/png');
+
+    emits('share', {
+        file,
+        filename: title.value
+    });
+}
+
+async function try_read_message() {
+    const ctx = canvas.value.getContext('2d', { willReadFrequently: true });
+
+    const image_data = ctx.getImageData(
+        0, 0, canvas.value.width, canvas.value.height
+    );
+
+    const proto = get_proto(image_data.data, {
+        mark_start: 'saif'
+    })
+
+    const reader = proto.get_stream_reader();
+    if (!reader) {
+        console.debug('no secret message');
+        return;
+    }
+
+    secret_message_json.value = await get_hidden_message(reader);
+    secret_password_required.value = !isEmpty(secret_message_json.value.e);
+}
+
+async function get_hidden_message(reader: ReadableStream) {
+    const iterator = get_reader_iterator(reader);
+    let hidden_message = '';
+    for await (const chunk of iterator) {
+        hidden_message += chunk;
+    }
+
+    const message_json = JSON.parse(hidden_message);
+    return message_json;
+}
+
+async function inject_message() {
+    const ctx = canvas.value.getContext('2d', { willReadFrequently: true });
+
+    const image_data = ctx.getImageData(
+        0, 0, canvas.value.width, canvas.value.height
+    );
+
+    const proto = get_proto(image_data.data, {
+        mark_start: 'saif'
+    });
+
+    let to_write;
+    if (!isEmpty(password.value)) {
+        const encrypted_message = await encrypt({
+            plaintext: message.value as string,
+            password: password.value as string,
+        });
+        to_write = JSON.stringify(encrypted_message);
+    }
+    else {
+        to_write = JSON.stringify({
+            m: message.value as string
+        });
+    }
+
+    const writer = proto.get_stream_writer().getWriter();
+    await writer.write(to_write);
+    await writer.close();
+
+    return encode(image_data);
+}
+
+async function decrypt_message() {
+    console.log('decrypt_message', { sec: secret_message_json.value, pass: password.value })
+    try {
+        if (!isEmpty(secret_message_json.value?.e) && !isEmpty(password.value)) {
+            secret_message.value = await decrypt({
+                password: password.value,
+                message: secret_message_json.value
+            });
+
+            secret_password_error_message.value = '';
+        }
+    }
+    catch (e) {
+        console.log('wrong message')
+        secret_password_error_message.value = 'wrong password';
+    }
+}
+
+function reset_data() {
+    is_edit.value = false;
+    password.value = '';
+    message.value = '';
+    title.value = '';
+
+    secret_password_required.value = false;
+    secret_message_json.value = null;
+    secret_message.value = '';
+    secret_password_error_message.value = '';
 }
 
 watch(
     () => props.data_url,
     val => {
-        console.log('watch data url');
+        reset_data();
         image_cache.src = val;
-        img_subtitle1.value = 'block';
+        img_subtitle1.value = isEmpty(val) ? 'none' : 'block';
+
+        const file = data_url_to_file(val as string, 'some file')
+        show_share_btn.value = navigator.canShare && navigator.canShare({ files: [file] });
+    }
+)
+
+watch(
+    secret_message_json,
+    val => {
+        if (!isEmpty(val.m)) {
+            secret_message.value = val.m;
+        }
+        else {
+            decrypt_message();
+        }
     }
 )
 </script>
@@ -133,6 +324,11 @@ watch(
 <style>
 .canvas-form {
     width: v-bind('props.width')
+}
+
+.canvas-form textarea {
+    width: 100% !important;
+    padding: 10px;
 }
 
 .canvas-form .canvas {
