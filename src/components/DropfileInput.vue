@@ -24,7 +24,8 @@
                 <template #label></template>
             </q-input>
 
-            <q-input type="text"
+            <q-input v-if="false"
+                     type="text"
                      class="q-px-sm"
                      :model-value="url_input"
                      label=" Paste Link Copied from Instagram, Facebook or other photos from internet">

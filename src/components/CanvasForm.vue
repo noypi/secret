@@ -112,9 +112,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { isEmpty, debounce } from 'lodash';
-import { encode } from 'fast-png';
+import * as png_encoder from 'fast-png';
+import * as jpeg_encoder from 'jpeg-js';
 import { get_proto, get_reader_iterator } from 'src/lib/proto';
 import { base64_u8, data_url_to_file } from 'src/lib/helpers';
 import { encrypt, decrypt } from 'src/lib/crypto';
@@ -159,10 +160,19 @@ const secret_password_error_message = ref('');
 
 const image_cache = new Image();
 image_cache.onload = on_load_image_cache;
+
+const image_logo = new Image();
+
 const img_subtitle1 = ref('none');
 
 const debounce_decrypt_message = debounce(decrypt_message, 500);
 
+function embed_logo(ctx) {
+    ctx.drawImage(
+        image_logo,
+        10, 0, image_logo.width, image_logo.height
+    )
+}
 
 function on_load_image_cache() {
     const ctx = canvas.value.getContext('2d', { willReadFrequently: true });
@@ -176,11 +186,9 @@ function on_load_image_cache() {
 
     try_read_message();
 
-    // ctx.font = '30px Comic Sans MS';
-    // ctx.fillStyle = 'white';
-    // ctx.textAlign = 'center';
-    // const message_text = 'Hello worlds'
-    // ctx.fillText(message_text, 100, 30);
+    if (isEmpty(secret_message_json.value)) {
+        embed_logo(ctx);
+    }
 }
 
 async function on_download() {
@@ -263,11 +271,11 @@ async function inject_message() {
     await writer.write(to_write);
     await writer.close();
 
-    return encode(image_data);
+    //return encode(image_data, 99).data;
+    return png_encoder.encode(image_data);
 }
 
 async function decrypt_message() {
-    console.log('decrypt_message', { sec: secret_message_json.value, pass: password.value })
     try {
         if (!isEmpty(secret_message_json.value?.e) && !isEmpty(password.value)) {
             secret_message.value = await decrypt({
@@ -295,6 +303,10 @@ function reset_data() {
     secret_message.value = '';
     secret_password_error_message.value = '';
 }
+
+onMounted(() => {
+    image_logo.src = '/images/branding.png';
+});
 
 watch(
     () => props.data_url,
