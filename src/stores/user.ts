@@ -8,6 +8,11 @@ const GOOGLE_TOKEN_KEY = 'google-token';
 
 const UPLOAD_ENDPOINT = 'https://www.googleapis.com/upload/drive/v3/files';
 const META_ENDPOINT = 'https://www.googleapis.com/drive/v3/files';
+const META_ENDPOINT_v2 = 'https://www.googleapis.com/drive/v2/files';
+
+// https://www.googleapis.com/drive/v3/files/{fileId}/permissions
+
+
 const SECRET_FOLDER = 'secret.migraso.org';
 
 export interface GoogleTokenInfo {
@@ -23,7 +28,7 @@ export interface GoogleTokenInfo {
 
 export interface DriveUploadParams {
     filename: string;
-    body: ReadableStream;
+    content: Uint8Array;
 }
 
 export interface DriveMedia {
@@ -98,35 +103,67 @@ export const useUserStore = defineStore('user', {
             return get(response, 'data');
         },
 
-        async drive_upload_png_file({ filename, body }: DriveUploadParams) {
+        async drive_upload_png_file({ filename, content }: DriveUploadParams) {
             const access_token = await this.get_google_access_token();
             const { id } = (await this.get_drive_folder_id()) ?? await this.create_drive_folder();
             if (!id) {
                 throw new 'no secret folder created';
             }
 
-            const fileMetadata = {
-                name: filename + '.png',
+            const filename_ext = filename + '.png';
+            const meta = {
+                name: filename_ext,
                 parents: [id],
-
-            };
-            const media = {
-                mimeType: 'image/png',
-                body// ReaderStream
+                fields: 'id'
             }
-            return axios.post(META_ENDPOINT, {
-                ...fileMetadata,
-                media,
-                fields: 'id' // for response
-            }, {
-                headers: {
-                    'Content-Type': 'image/png'
-                },
-                params: {
-                    access_token,
-                    uploadType: 'media'
-                }
+
+            const meta_blob = new Blob([JSON.stringify(meta)], {
+                type: 'application/json; charset=UTF-8'
             });
+
+            const content_blob = new Blob([content], {
+                type: 'image/png'
+            });
+
+            const form_data = new FormData();
+            form_data.append('metadata', meta_blob, 'metadata');
+            form_data.append('data', content_blob, filename_ext);
+
+            const response = await axios.post(
+                UPLOAD_ENDPOINT,
+                form_data,
+                {
+                    params: {
+                        uploadType: 'multipart'
+                    },
+                    headers: {
+                        'Authorization': `Bearer ${access_token}`,
+                        'Content-Type': 'multipart/related',
+                    }
+                }
+            );
+            const file_id = get(response, 'data.id');
+            if (isEmpty(file_id)) {
+                return {};
+            }
+
+            // set permissions
+            await axios.post(
+                META_ENDPOINT + `/${file_id}/permissions`,
+                {
+                    role: 'reader',
+                    type: 'anyone'
+                },
+                {
+                    params: { alt: 'json' },
+                    headers: {
+                        'Authorization': `Bearer ${access_token}`,
+                        'Content-Type': 'application/json',
+                    }
+                }
+            );
+
+            return response;
         },
 
         async get_google_access_token() {

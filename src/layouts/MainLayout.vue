@@ -39,13 +39,11 @@ onMounted(async () => {
         .catch(error => {
             return {};
         });
-    console.log({ token_info });
+    //console.log({ token_info });
     if (!token_info.expires_in) {
         await $user.remove_google_access_token();
     }
 
-    const folderid = await $user.get_drive_folder_id();
-    console.log({ folderid })
 });
 
 </script>
