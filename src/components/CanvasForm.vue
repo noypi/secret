@@ -130,23 +130,14 @@
 </template>
 
 <script setup lang="ts">
-import { useQuasar } from 'quasar';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, toValue, watch } from 'vue';
 import { isEmpty, debounce, get } from 'lodash';
-// https://vue3-google-signin.vercel.app/components/google-signin-button.html
-import {
-    useTokenClient,
-    type AuthCodeFlowSuccessResponse,
-    type AuthCodeFlowErrorResponse
-} from "vue3-google-signin";
-
-import { readArray } from 'event-stream';
-import * as png_encoder from 'fast-png';
-import { get_proto, get_reader_iterator } from 'src/lib/proto';
-import { base64_u8, data_url_to_file, get_google_direct_link } from 'src/lib/helpers';
-import { encrypt, decrypt } from 'src/lib/crypto';
+import { base64_u8 } from 'src/lib/helpers';
 import { useUserStore } from 'src/stores/user';
-import { get_setup_instance_properties } from 'src/lib/helpers';
+import { useHideMessage } from 'src/features/hide_message';
+import { useReadSecretMessage } from 'src/features/read_secret_message';
+import { useDecryptMessage } from 'src/features/decrypt_message';
+import { useGoogleSignin } from 'src/features/google_signin';
 
 const props = defineProps({
     data_url: String,
@@ -178,54 +169,34 @@ const emits = defineEmits<{
     (e: 'download', download: DownloadEventParams): void
 }>()
 
-const $q = useQuasar();
 const $user = useUserStore();
-const { $axios } = get_setup_instance_properties();
 
 const google_file_id = ref(props.file_id as string);
 
 const is_edit = ref(false);
 const is_pwd = ref(true);
 const show_download_btn = ref(true);
-const show_google_signin = ref(true);
-const disable_save_btn = ref(true);
-const disable_share_btn = ref(isEmpty(google_file_id.value));
+const { is_google_signedin, login, isReady } = useGoogleSignin(props.data_url);
+const show_google_signin = computed(() => !is_google_signedin.value);
+const disable_save_btn = computed(() => !is_google_signedin.value);
+const disable_share_btn = computed(() => !is_google_signedin.value);
 
 const canvas = ref(null);
 const title = ref('');
-const password = ref('');
 const message = ref('');
-const secret_password_required = ref(false);
-const secret_message_json = ref(null);
-const secret_message = ref('');
-const secret_password_error_message = ref('');
+const password = ref('');
+const { inject_message } = useHideMessage(message, password);
+const { secret_message_json, try_read_message } = useReadSecretMessage();
+const secret_password_required = computed(() => !isEmpty(secret_message_json.value?.e));
+const { secret_message, secret_password_error_message } = useDecryptMessage(secret_message_json, password);
 
 const image_cache: any = ref(null);
 
 const image_logo = new Image();
 const img_subtitle1 = ref('none');
 
-const { isReady, login } = useTokenClient({
-    disableAutomaticPrompt: true,
-    onSuccess: on_google_signin_success,
-    onError: on_google_signin_error,
-    scope: [
-        'https://www.googleapis.com/auth/drive.appdata',
-        'https://www.googleapis.com/auth/drive.file',
-        'https://www.googleapis.com/auth/drive.install'
-    ]
-});
 
 const debounce_decrypt_message = debounce(decrypt_message, 500);
-
-async function on_google_signin_success(response: AuthCodeFlowSuccessResponse) {
-    show_google_signin.value = false;
-    disable_save_btn.value = false;
-    await $user.set_google_access_token(response.access_token);
-}
-
-function on_google_signin_error(error: AuthCodeFlowErrorResponse) {
-}
 
 function embed_logo(ctx) {
     ctx.drawImage(
@@ -244,7 +215,7 @@ function on_load_image_cache() {
         0, 0, image_cache.value.width, image_cache.value.height
     );
 
-    try_read_message();
+    try_read_message(get_canvas_data(ctx));
 
     if (isEmpty(secret_message_json.value)) {
         embed_logo(ctx);
@@ -252,7 +223,7 @@ function on_load_image_cache() {
 }
 
 async function on_download() {
-    const u8 = await inject_message();
+    const u8 = await inject_message(get_canvas_data());
     emits('download', {
         filename: title.value,
         data_url: 'data:image/png;base64,' + base64_u8(u8)
@@ -267,7 +238,7 @@ async function on_share() {
 }
 
 async function on_save() {
-    const u8 = await inject_message();
+    const u8 = await inject_message(get_canvas_data());
 
     const response = await $user.drive_upload_png_file({
         filename: title.value,
@@ -283,87 +254,18 @@ async function on_save() {
 
 }
 
-async function try_read_message() {
-    const ctx = canvas.value.getContext('2d', { willReadFrequently: true });
+function get_canvas_data(context) {
+    const ctx = !context
+        ? canvas.value.getContext('2d', { willReadFrequently: true })
+        : context;
 
     const image_data = ctx.getImageData(
         0, 0, canvas.value.width, canvas.value.height
     );
 
-    const proto = get_proto(image_data.data, {
-        mark_start: 'saif'
-    })
-
-    const reader = proto.get_stream_reader();
-    if (!reader) {
-        console.debug('no secret message');
-        return;
-    }
-
-    secret_message_json.value = await get_hidden_message(reader);
-    secret_password_required.value = !isEmpty(secret_message_json.value.e);
+    return image_data.data
 }
 
-async function get_hidden_message(reader: ReadableStream) {
-    const iterator = get_reader_iterator(reader);
-    let hidden_message = '';
-    for await (const chunk of iterator) {
-        hidden_message += chunk;
-    }
-
-    const message_json = JSON.parse(hidden_message);
-    return message_json;
-}
-
-async function inject_message() {
-    const ctx = canvas.value.getContext('2d', { willReadFrequently: true });
-
-    const image_data = ctx.getImageData(
-        0, 0, canvas.value.width, canvas.value.height
-    );
-
-    const proto = get_proto(image_data.data, {
-        mark_start: 'saif'
-    });
-
-    let to_write;
-    if (!isEmpty(password.value)) {
-        const encrypted_message = await encrypt({
-            plaintext: message.value as string,
-            password: password.value as string,
-        });
-        to_write = JSON.stringify(encrypted_message);
-    }
-    else {
-        to_write = JSON.stringify({
-            m: message.value as string
-        });
-    }
-
-    const writer = proto.get_stream_writer().getWriter();
-    await writer.write(to_write);
-    await writer.close();
-
-    //return encode(image_data, 99).data;
-    return png_encoder.encode(image_data);
-}
-
-async function decrypt_message() {
-    try {
-        if (!isEmpty(secret_message_json.value?.e) && !isEmpty(password.value)) {
-            secret_message.value = await decrypt({
-                password: password.value,
-                message: secret_message_json.value
-            });
-
-            secret_password_error_message.value = '';
-        }
-    }
-    catch (e) {
-        console.log('wrong message')
-        secret_password_error_message.value = 'wrong password';
-    }
-}
 
 function reset_data() {
     is_edit.value = false;
@@ -376,13 +278,6 @@ function reset_data() {
     secret_message_json.value = null;
     secret_message.value = '';
     secret_password_error_message.value = '';
-}
-
-async function ensure_buttons() {
-    const is_google_signed_in = await $user.is_google_signin();
-    show_google_signin.value = !is_google_signed_in;
-    disable_save_btn.value = !is_google_signed_in;
-    disable_share_btn.value = true; //navigator.canShare && navigator.canShare({ files: [file] });
 }
 
 onMounted(async () => {
@@ -412,18 +307,6 @@ watch(
         //image_cache.value.src = val;
         img_subtitle1.value = isEmpty(val) ? 'none' : 'block';
         await ensure_buttons();
-    }
-)
-
-watch(
-    secret_message_json,
-    val => {
-        if (!isEmpty(val.m)) {
-            secret_message.value = val.m;
-        }
-        else {
-            decrypt_message();
-        }
     }
 )
 </script>
