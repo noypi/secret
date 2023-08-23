@@ -1,6 +1,6 @@
 <template>
     <div class="canvas-form relative-position no-wrap q-mt-sm">
-        <div class="q-img__content full-width">
+        <div class="q-img__content tw-min-w-min">
             <div v-if="!is_edit"
                  :class="{ 'full-width': !isEmpty(secret_message) }"
                  class="text-subtitle1 row">
@@ -10,7 +10,7 @@
                            icon="edit"
                            @click="is_edit = !is_edit" />
                 </span>
-                <span v-if="secret_password_required"
+                <span v-if="!isEmpty(secret_message_json?.e) || !isEmpty(secret_message_json?.m)"
                       class="q-ml-md text-orange text-h6">
                     Secret Message Detected
                 </span>
@@ -22,7 +22,6 @@
                              v-model="password"
                              :error="!isEmpty(secret_password_error_message)"
                              :error-message="secret_password_error_message"
-                             @update:model-value="debounce_decrypt_message"
                              :type="is_pwd ? 'password' : 'text'"
                              class="">
                         <template v-slot:prepend>
@@ -97,35 +96,31 @@
                            @click="on_download" />
                     <q-btn class=""
                            round
-                           color="secondary"
+                           :color="disable_save_btn ? 'gray' : 'secondary'"
                            icon="save"
                            :disable="disable_save_btn"
                            @click="on_save" />
                     <q-btn class=""
                            round
-                           color="primary"
+                           :color="disable_share_btn ? 'gray' : 'primary'"
                            icon="share"
                            :disable="disable_share_btn"
                            @click="on_share" />
-                    <q-btn v-if="isReady && show_google_signin"
+                    <q-btn v-if="google_signin_ready && show_google_signin"
                            class=""
                            square
                            color="deep-orange"
                            icon="eva-google-outline"
                            label="google signin"
-                           @click="login" />
+                           @click="google_login" />
 
                 </div>
             </div>
 
             <canvas ref="canvas"
-                    class="canvas full-width"
-                    crossOrigin="Anonymous"></canvas>
+                    class="canvas fit">
+            </canvas>
         </div>
-        <img ref="image_cache"
-             style="display:none"
-             :onload="on_load_image_cache"
-             src="https://drive.google.com/uc?id=1JO8HJ4Otf_qumnar11ynz2jGzEDxwKf1&export=download" />
     </div>
 </template>
 
@@ -134,15 +129,17 @@ import { computed, onMounted, ref, toValue, watch } from 'vue';
 import { isEmpty, debounce, get } from 'lodash';
 import { base64_u8 } from 'src/lib/helpers';
 import { useUserStore } from 'src/stores/user';
-import { useHideMessage } from 'src/features/hide_message';
-import { useReadSecretMessage } from 'src/features/read_secret_message';
-import { useDecryptMessage } from 'src/features/decrypt_message';
-import { useGoogleSignin } from 'src/features/google_signin';
+import {
+    useHideMessage,
+    useReadSecretMessage,
+    useGoogleSignin,
+    useImageCache
+} from 'src/features';
 
 const props = defineProps({
-    data_url: String,
+    dataUrl: String,
     width: String,
-    file_id: String,
+    fileId: String,
 })
 
 export interface DownloadEventParams {
@@ -171,12 +168,14 @@ const emits = defineEmits<{
 
 const $user = useUserStore();
 
-const google_file_id = ref(props.file_id as string);
+const google_file_id = ref(props.fileId as string);
 
 const is_edit = ref(false);
 const is_pwd = ref(true);
 const show_download_btn = ref(true);
-const { is_google_signedin, login, isReady } = useGoogleSignin(props.data_url);
+const { is_google_signedin, google_login, google_signin_ready } =
+    useGoogleSignin({ trigger: () => props.dataUrl });
+
 const show_google_signin = computed(() => !is_google_signedin.value);
 const disable_save_btn = computed(() => !is_google_signedin.value);
 const disable_share_btn = computed(() => !is_google_signedin.value);
@@ -185,18 +184,30 @@ const canvas = ref(null);
 const title = ref('');
 const message = ref('');
 const password = ref('');
-const { inject_message } = useHideMessage(message, password);
-const { secret_message_json, try_read_message } = useReadSecretMessage();
-const secret_password_required = computed(() => !isEmpty(secret_message_json.value?.e));
-const { secret_message, secret_password_error_message } = useDecryptMessage(secret_message_json, password);
 
-const image_cache: any = ref(null);
+const { inject_message } = useHideMessage(message, password);
+const {
+    secret_message_json,
+    secret_message,
+    secret_password_error_message,
+    try_read_message
+} = useReadSecretMessage(password);
+const secret_password_required = computed(() => !isEmpty(toValue(secret_message_json)?.e));
+
+const {
+    image_cache
+} = useImageCache({
+    canvas,
+    on_load: async (ctx) => {
+        await try_read_message(get_canvas_data(ctx).data);
+        if (isEmpty(secret_message_json.value)) {
+            embed_logo(ctx);
+        }
+    }
+})
 
 const image_logo = new Image();
 const img_subtitle1 = ref('none');
-
-
-const debounce_decrypt_message = debounce(decrypt_message, 500);
 
 function embed_logo(ctx) {
     ctx.drawImage(
@@ -205,22 +216,6 @@ function embed_logo(ctx) {
     )
 }
 
-function on_load_image_cache() {
-    const ctx = canvas.value.getContext('2d', { willReadFrequently: true });
-
-    canvas.value.height = image_cache.value.height;
-    canvas.value.width = image_cache.value.width;
-    ctx.drawImage(
-        image_cache.value,
-        0, 0, image_cache.value.width, image_cache.value.height
-    );
-
-    try_read_message(get_canvas_data(ctx));
-
-    if (isEmpty(secret_message_json.value)) {
-        embed_logo(ctx);
-    }
-}
 
 async function on_download() {
     const u8 = await inject_message(get_canvas_data());
@@ -254,7 +249,7 @@ async function on_save() {
 
 }
 
-function get_canvas_data(context) {
+function get_canvas_data(context?: any) {
     const ctx = !context
         ? canvas.value.getContext('2d', { willReadFrequently: true })
         : context;
@@ -263,7 +258,7 @@ function get_canvas_data(context) {
         0, 0, canvas.value.width, canvas.value.height
     );
 
-    return image_data.data
+    return image_data;
 }
 
 
@@ -272,19 +267,10 @@ function reset_data() {
     password.value = '';
     message.value = '';
     title.value = '';
-    google_file_id.value = '';
-
-    secret_password_required.value = false;
-    secret_message_json.value = null;
-    secret_message.value = '';
-    secret_password_error_message.value = '';
 }
 
 onMounted(async () => {
     image_logo.src = '/images/branding.png';
-    await ensure_buttons();
-    //image_cache.value.crossOrigin = "Anonymous";
-    //image_cache.value.setAttribute('crossOrigin', '');
 
 });
 
@@ -300,13 +286,11 @@ watch(
 )
 
 watch(
-    () => props.data_url,
+    () => props.dataUrl,
     async val => {
-        console.log('data_url changed', { data_url: props.data_url })
         reset_data();
-        //image_cache.value.src = val;
+        image_cache.src = <string>val;
         img_subtitle1.value = isEmpty(val) ? 'none' : 'block';
-        await ensure_buttons();
     }
 )
 </script>

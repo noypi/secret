@@ -1,21 +1,21 @@
-import { ref, toValue, watchEffect } from "vue";
+import { Ref, watch, ref, toValue, watchEffect, WatchSource } from "vue";
 import {
     useTokenClient,
     type AuthCodeFlowSuccessResponse,
     type AuthCodeFlowErrorResponse
 } from "vue3-google-signin";
 import { useUserStore } from "src/stores/user";
-import { watch } from "fs";
 
 export interface UseGoogleSigninParams {
-    on_success?: () => Promise<void>;
-    on_failure?: () => Promise<void>;
+    on_success?: (response: AuthCodeFlowSuccessResponse) => Promise<void>;
+    on_failure?: (error: AuthCodeFlowErrorResponse) => Promise<void>;
+    trigger: WatchSource;
 }
 
-export function useGoogleSignin(trigger, { on_success, on_failure }: UseGoogleSigninParams) {
+export function useGoogleSignin({ trigger, on_success, on_failure }: UseGoogleSigninParams) {
     const $user = useUserStore();
 
-    const is_google_signedin = ref(false);
+    const is_google_signedin = ref($user.is_google_signin());
 
     const { isReady, login } = useTokenClient({
         disableAutomaticPrompt: true,
@@ -30,23 +30,24 @@ export function useGoogleSignin(trigger, { on_success, on_failure }: UseGoogleSi
 
     watch(
         trigger,
-        async () => is_google_signedin.value = await $user.is_google_signin()
+        async () => is_google_signedin.value = $user.is_google_signin()
     );
 
     async function on_google_signin_success(response: AuthCodeFlowSuccessResponse) {
         is_google_signedin.value = true;
+        console.log('onsigin', { response })
         await $user.set_google_access_token(response.access_token);
-        on_success && await on_success();
+        on_success && await on_success(response);
     }
 
     async function on_google_signin_error(error: AuthCodeFlowErrorResponse) {
         is_google_signedin.value = false;
-        on_failure && await on_failure();
+        on_failure && await on_failure(error);
     }
 
     return {
         is_google_signedin,
-        login,
-        isReady
+        google_login: login,
+        google_signin_ready: isReady
     }
 }

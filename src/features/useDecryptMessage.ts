@@ -7,20 +7,23 @@ export function useDecryptMessage(json, password) {
     const secret_message = ref('');
     const secret_password_error_message = ref('');
 
-    watchEffect(() => {
+    watchEffect(async () => {
         secret_message.value = '';
         secret_password_error_message.value = '';
 
         try {
             const encrypted_json = toValue(json);
+            const pass = toValue(password);
             if (!isEmpty(encrypted_json.e)
-                && !isEmpty(password.value)) {
+                && !isEmpty(pass)) {
 
                 secret_message.value = await decrypt({
-                    password: password.value,
+                    password: pass,
                     message: encrypted_json
                 })
-
+            }
+            else if (!isEmpty(encrypted_json)) {
+                secret_message.value = encrypted_json.m;
             }
         }
         catch (ex) {

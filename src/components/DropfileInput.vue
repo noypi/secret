@@ -1,7 +1,7 @@
 <template>
-    <div class="dropfile">
+    <div class="dropfile w-300">
         <div class="relative-position no-wrap">
-            <div class="full-width text-center">
+            <div class="text-center">
                 <span class="cursor-pointer">
                     <div><q-icon class="input-icon text-h2"
                                 name="system_update_alt_outlined"

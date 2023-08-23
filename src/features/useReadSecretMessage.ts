@@ -1,10 +1,12 @@
 import { ref, toValue } from "vue";
-import { get_reader_iterator } from "src/lib/proto";
+import { get_proto, get_reader_iterator } from "src/lib/proto";
+import { useDecryptMessage } from "./useDecryptMessage";
 
-export function useReadSecretMessage() {
+export function useReadSecretMessage(password) {
     const secret_message_json = ref(null);
 
     async function try_read_message(data) {
+        secret_message_json.value = null;
         const u8 = toValue(data);
 
         const proto = get_proto(u8, {
@@ -20,9 +22,16 @@ export function useReadSecretMessage() {
         secret_message_json.value = await get_hidden_message(reader);
     }
 
+    const {
+        secret_message,
+        secret_password_error_message
+    } = useDecryptMessage(secret_message_json, password);
+
     return {
         secret_message_json,
-        try_read_message
+        try_read_message,
+        secret_message,
+        secret_password_error_message
     }
 }
 

@@ -12,7 +12,11 @@
             <q-separator dark />
 
             <q-card-actions class="tw-justify-center">
-                <GoogleSignInButton @onSuccess="on_google_signin_success" />
+                <q-btn icon="eva-google-outline"
+                       color="primary"
+                       label="google signin"
+                       :disable="!isReady"
+                       @click="props.googleLogin" />
             </q-card-actions>
         </q-card>
 
@@ -22,7 +26,9 @@
 <script setup lang="ts">
 import { GoogleSignInButton } from 'vue3-google-signin';
 
-function on_google_signin_success() {
+const props = defineProps({
+    isReady: Boolean,
+    googleLogin: Function
+});
 
-}
 </script>
