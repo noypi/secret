@@ -17,6 +17,7 @@ export function useCanvasFormHandlers() {
     }
 
     async function on_share(share: ShareEventParams) {
+        navigator.clipboard.writeText('');
         navigator.share({
             title: share.filename,
             url: `https://secret.migraso.org/v/go${share.file_id}`

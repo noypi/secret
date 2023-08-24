@@ -1,12 +1,8 @@
 <template>
     <div class="flex tw-justify-center q-pa-md">
-        <GoogleSigninForm v-if="!is_google_signedin"
-                          class="tw-max-w-sm"
-                          :is-ready="google_signin_ready"
-                          :google-login="google_login">
-
-        </GoogleSigninForm>
-
+        <q-spinner-ios v-if="show_spinner"
+                       color="primary"
+                       size="100px" />
         <CanvasForm :data-url="data_url"
                     v-model:message="message"
                     v-model:password="password"
@@ -45,6 +41,7 @@ const google_file_id = computed(() =>
 const password = ref('');
 const message = ref('');
 const title = ref('');
+const show_spinner = ref(true);
 
 const {
     on_share,
@@ -56,6 +53,7 @@ onMounted(async () => {
     if (!isEmpty(google_file_id.value)) {
         const data = await $user.download_drive_file(google_file_id.value);
         data_url.value = 'data:image/png;base64,' + base64_u8(data);
+        show_spinner.value = false;
     }
     else {
         $router.push('/');

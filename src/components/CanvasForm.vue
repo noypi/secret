@@ -81,7 +81,7 @@
 
                 <q-input input-class="text-white text-weight-medium text-h6"
                          label-color="orange"
-                         label="Write your message (save photos to Google drive before sharing)"
+                         label="Write your message"
                          v-model="message"
                          filled
                          type="textarea"
@@ -98,6 +98,7 @@
                            round
                            :color="disable_save_btn ? 'gray' : 'secondary'"
                            icon="save"
+                           :loading="save_btn_loading"
                            :disable="disable_save_btn"
                            @click="on_save" />
                     <q-btn class=""
@@ -115,6 +116,7 @@
                            @click="google_login" />
 
                 </div>
+                <div v-if="show_google_signin">Sign in to Google to save photo</div>
             </div>
 
             <canvas ref="canvas"
@@ -168,6 +170,7 @@ const emits = defineEmits<{
 
 const $user = useUserStore();
 
+const save_btn_loading = ref(false);
 const google_file_id = ref(props.fileId as string);
 
 const is_edit = ref(false);
@@ -175,10 +178,6 @@ const is_pwd = ref(true);
 const show_download_btn = ref(true);
 const { is_google_signedin, google_login, google_signin_ready } =
     useGoogleSignin({ trigger: () => props.dataUrl });
-
-const show_google_signin = computed(() => !is_google_signedin.value);
-const disable_save_btn = computed(() => !is_google_signedin.value);
-const disable_share_btn = computed(() => !is_google_signedin.value);
 
 const canvas = ref(null);
 const title = ref('');
@@ -192,7 +191,11 @@ const {
     secret_password_error_message,
     try_read_message
 } = useReadSecretMessage(password);
-const secret_password_required = computed(() => !isEmpty(toValue(secret_message_json)?.e));
+
+const secret_password_required = ref(!isEmpty(toValue(secret_message_json)?.e));
+const show_google_signin = ref(!is_google_signedin.value);
+const disable_save_btn = ref(!is_google_signedin.value);
+const disable_share_btn = ref(isEmpty(google_file_id.value));
 
 const {
     image_cache
@@ -233,12 +236,16 @@ async function on_share() {
 }
 
 async function on_save() {
+    save_btn_loading.value = true;
+
     const u8 = await inject_message(get_canvas_data());
 
     const response = await $user.drive_upload_png_file({
         filename: title.value,
         content: u8
     });
+
+    save_btn_loading.value = false;
 
     google_file_id.value = get(response, 'data.id');
 
@@ -275,6 +282,21 @@ onMounted(async () => {
 });
 
 watch(
+    secret_message_json,
+    val => {
+        secret_password_required.value = !isEmpty(toValue(secret_message_json)?.e);
+    }
+);
+
+watch(
+    is_google_signedin,
+    val => {
+        show_google_signin.value = !is_google_signedin.value;
+        disable_save_btn.value = !is_google_signedin.value;
+    }
+);
+
+watch(
     google_file_id,
     val => {
         if (isEmpty(google_file_id.value)) {
@@ -283,7 +305,7 @@ watch(
 
         disable_share_btn.value = false;
     }
-)
+);
 
 watch(
     () => props.dataUrl,
@@ -292,7 +314,7 @@ watch(
         image_cache.src = <string>val;
         img_subtitle1.value = isEmpty(val) ? 'none' : 'block';
     }
-)
+);
 </script>
 
 <style>

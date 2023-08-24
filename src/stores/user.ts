@@ -9,6 +9,8 @@ const UPLOAD_ENDPOINT = 'https://www.googleapis.com/upload/drive/v3/files';
 const META_ENDPOINT = 'https://www.googleapis.com/drive/v3/files';
 const META_ENDPOINT_v2 = 'https://www.googleapis.com/drive/v2/files';
 
+const CGI_SERVER = process.env.CGI_SERVER;
+
 // https://www.googleapis.com/drive/v3/files/{fileId}/permissions
 
 
@@ -67,18 +69,19 @@ export const useUserStore = defineStore('user', {
         //     $drive.files.create()
         // },
 
-        async download_drive_file(file_id: string) {
-            const endpoint = `${META_ENDPOINT}/${file_id}`;
-            const access_token = this.get_google_access_token();
+        async get_drive_direct_link(file_id: string) {
+            const url = `${CGI_SERVER}/l?id=${file_id}`;
+            const response = await axios.get(url);
 
-            const response = await axios.get(endpoint, {
-                responseType: 'arraybuffer',
-                params: {
-                    alt: 'media'
-                },
-                headers: {
-                    ...get_authorization(<string>access_token),
-                }
+            return get(response, 'data');
+        },
+
+        async download_drive_file(file_id: string) {
+            const { location } = await this.get_drive_direct_link(file_id);
+            const download_url = location;
+
+            const response = await axios.get(download_url, {
+                responseType: 'arraybuffer'
             });
 
             return get(response, 'data');

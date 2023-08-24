@@ -10,8 +10,6 @@ export function useHideMessage(message, password) {
     async function inject_message(image_data) {
         const u8 = image_data.data;
 
-        console.log('hide message', { u8 })
-
         const proto = get_proto(u8, {
             mark_start: 'saif'
         });

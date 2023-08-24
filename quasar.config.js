@@ -11,6 +11,12 @@
 
 const { configure } = require('quasar/wrappers');
 const path = require('path');
+const { config } = require('dotenv');
+
+const dotenv = config({
+    path: !process.env.NODE_ENV ? 'src/config/.env' : `src/config/.env.${process.env.NODE_ENV}`,
+}).parsed;
+
 
 module.exports = configure(function (/* ctx */) {
     return {
@@ -77,7 +83,7 @@ module.exports = configure(function (/* ctx */) {
 
             publicPath: '/',
             // analyze: true,
-            // env: {},
+            env: dotenv,
             // rawDefine: {}
             // ignorePublicFolder: true,
             // minify: false,
