@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { useQuasar, LocalStorage } from 'quasar';
+import { LocalStorage } from 'quasar';
 import axios from 'axios';
 import { isEmpty, get, merge } from 'lodash';
 
@@ -7,7 +7,6 @@ const GOOGLE_TOKEN_KEY = '--gtk';
 
 const UPLOAD_ENDPOINT = 'https://www.googleapis.com/upload/drive/v3/files';
 const META_ENDPOINT = 'https://www.googleapis.com/drive/v3/files';
-const META_ENDPOINT_v2 = 'https://www.googleapis.com/drive/v2/files';
 
 const CGI_SERVER = process.env.CGI_SERVER;
 
@@ -37,37 +36,41 @@ export interface DriveMedia {
     body: any;
 }
 
+
 export const useUserStore = defineStore('user', {
     state: () => ({
+        pwa_prompt: null,
+        pwa_display_mode: '',
+        pwa_choice: ''
     }),
 
     getters: {
+        has_prompt(state) {
+            return state.pwa_prompt !== null;
+        },
 
+        is_pwa(state) {
+            return state.pwa_display_mode === 'standalone' || state.pwa_choice.outcome === 'accepted';
+        },
     },
 
     actions: {
-        // async get_google_drive() {
-        //     const access_token = this.get_google_access_token();
-        //     const $drive = new drive_v3.Drive({ access_token });
-        //     // const $drive = google.drive({
-        //     //     version: 'v3',
-        //     //     access_token,
-        //     // });
+        set_pwa_prompt(prompt: any) {
+            this.pwa_prompt = prompt;
+        },
 
-        //     return $drive;
-        // },
+        set_pwa_display_mode(mode: string) {
+            this.pwa_display_mode = mode;
+        },
 
-        // https://developers.google.com/drive/api/guides/folder#create
-        // async drive_ensure_secret_folder() {
-        //     const $drive = await this.get_google_drive();
-        //     $drive.files.list();
-        // },
+        async prompt() {
+            if (this.is_pwa) {
+                return '';
+            }
 
-        // // https://developers.google.com/drive/api/guides/manage-uploads
-        // async drive_upload_file(media: DriveMedia) {
-        //     const $drive = await this.get_google_drive();
-        //     $drive.files.create()
-        // },
+            this.pwa_choice = await this.pwa_prompt.prompt();
+            return this.pwa_choice;
+        },
 
         async get_drive_direct_link(file_id: string) {
             const url = `${CGI_SERVER}/l?id=${file_id}`;

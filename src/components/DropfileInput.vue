@@ -1,10 +1,11 @@
 <template>
-    <div class="dropfile w-300">
+    <div class="dropfile">
         <div class="relative-position no-wrap">
             <div class="text-center">
                 <span class="cursor-pointer">
-                    <div><q-icon class="input-icon text-h2"
-                                name="system_update_alt_outlined"
+                    <div>
+                        <q-icon class="input-icon text-h2"
+                                :name="matSystemUpdateAlt"
                                 color="orange" />
                     </div>
                     <div v-if="isEmpty(filename)"
@@ -46,6 +47,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { matSystemUpdateAlt } from '@quasar/extras/material-icons'
 import { isEmpty } from 'lodash';
 
 const props = defineProps({

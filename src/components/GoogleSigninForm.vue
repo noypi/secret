@@ -12,7 +12,7 @@
             <q-separator dark />
 
             <q-card-actions class="tw-justify-center">
-                <q-btn icon="eva-google-outline"
+                <q-btn :icon="evaGoogleOutline"
                        color="primary"
                        label="google signin"
                        :disable="!isReady"
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { evaGoogleOutline } from '@quasar/extras/eva-icons';
 import { GoogleSignInButton } from 'vue3-google-signin';
 
 const props = defineProps({

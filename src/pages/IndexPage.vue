@@ -30,7 +30,6 @@ import DropfileInput from 'src/components/DropfileInput.vue';
 import CanvasForm from 'src/components/CanvasForm.vue';
 import { useCanvasFormHandlers } from 'src/features';
 
-
 const $route = useRoute();
 
 const password = ref('');

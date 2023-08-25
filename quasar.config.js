@@ -12,11 +12,11 @@
 const { configure } = require('quasar/wrappers');
 const path = require('path');
 const { config } = require('dotenv');
+const pwa = require('./quasar-pwa.config');
 
 const dotenv = config({
     path: !process.env.NODE_ENV ? 'src/config/.env' : `src/config/.env.${process.env.NODE_ENV}`,
 }).parsed;
-
 
 module.exports = configure(function (/* ctx */) {
     return {
@@ -36,6 +36,7 @@ module.exports = configure(function (/* ctx */) {
         // --> boot files are part of "main.js"
         // https://v2.quasar.dev/quasar-cli-vite/boot-files
         boot: [
+            'pwa-prompt',
             'polyfills',
             'global',
             'google-sigin',
@@ -54,13 +55,13 @@ module.exports = configure(function (/* ctx */) {
             // 'ionicons-v4',
             // 'mdi-v5',
             // 'fontawesome-v6',
-            'eva-icons',
+            //'eva-icons',
             // 'themify',
             // 'line-awesome',
             // 'roboto-font-latin-ext', // this or either 'roboto-font', NEVER both!
 
             'roboto-font', // optional, you are not bound to it
-            'material-icons', // optional, you are not bound to it
+            //'material-icons', // optional, you are not bound to it
         ],
 
         // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#build
@@ -110,6 +111,7 @@ module.exports = configure(function (/* ctx */) {
 
         // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#devServer
         devServer: {
+            host: '0.0.0.0',
             headers: {
                 'access-control-allow-origin': '*',
             },
@@ -235,6 +237,7 @@ module.exports = configure(function (/* ctx */) {
 
             // extendBexScriptsConf (esbuildConf) {}
             // extendBexManifestJson (json) {}
-        }
+        },
+        pwa
     }
 });
