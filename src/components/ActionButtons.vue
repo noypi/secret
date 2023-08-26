@@ -1,6 +1,6 @@
 <template>
     <div class="">
-        <div class="q-mt-sm q-gutter-x-md">
+        <div class="q-my-md q-gutter-x-md">
             <q-btn v-if="show_download_btn"
                    class=""
                    round
@@ -20,15 +20,14 @@
                    :icon="matShare"
                    :disable="props.disable_share_btn"
                    @click="props.on_share" />
-            <q-btn v-if="props.google_signin_ready && props.show_google_signin"
-                   class=""
-                   square
-                   color="deep-orange"
-                   :icon="evaGoogleOutline"
-                   label="google signin"
-                   @click="props.google_login" />
-
         </div>
+        <q-btn v-if="props.google_signin_ready && props.show_google_signin"
+               class=""
+               square
+               color="deep-orange"
+               :icon="evaGoogleOutline"
+               label="google signin"
+               @click="props.google_login" />
         <div v-if="show_google_signin"
              class="">Sign in to Google to save photo</div>
     </div>

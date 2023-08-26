@@ -1,7 +1,7 @@
 <template>
     <div class="flex canvas-form relative-position no-wrap q-mt-sm">
         <div class="q-img__content tw-min-w-min">
-            <div v-if="!is_edit"
+            <div v-if="!is_edit && !isEmpty(props.dataUrl)"
                  :class="{ 'full-width': !isEmpty(secret_message) }"
                  class="">
                 <div class="row text-subtitle1">
