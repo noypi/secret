@@ -1,24 +1,35 @@
 <template>
     <div>
         <q-infinite-scroll @load="on_load"
+                           ref="scroller"
                            :disable="disable_inifinity_scroll"
                            :offset="250">
-            <div class="flex q-ma-sm">
-                <q-card v-for="(file) in files"
+            <div class="flex q-ma-sm justify-center">
+                <q-card v-for="(file) in  files "
                         :key="file.id"
                         bordered
                         style="width:300px"
-                        class="bg-white-9 q-mr-sm q-mb-sm cursor-pointer"
-                        @click="$router.push(`/v/${file.id}`)">
-                    <q-card-section>
+                        class="bg-white-9 q-mx-sm q-mb-sm cursor-pointer">
+                    <q-card-section class="q-pa-sm q-ma-none">
                         <q-img :src="file.thumbnailLink"
+                               @click="$router.push(`/v/${file.id}`)"
                                class="">
                             <div class="absolute-bottom text-subtitle2 text-center">
-                                {{ file.name }}
+                                {{ file.name.replace(/.png$/, '') }}
+                                <q-btn flat
+                                       class="text-white absolute-left"
+                                       :icon="matShare"
+                                       @click.stop="on_share({ file_id: file.id, filename: file.name })" />
+
+                                <q-btn flat
+                                       class="text-white absolute-right"
+                                       :icon="matDelete"
+                                       @click.stop="on_delete_wrap(file.id)" />
                             </div>
+
                         </q-img>
                     </q-card-section>
-                    <q-card-section>
+                    <q-card-section class="q-pa-none q-ma-none">
 
                     </q-card-section>
 
@@ -36,14 +47,25 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeMount, ref } from 'vue';
+import { matShare, matDelete } from '@quasar/extras/material-icons';
 import { QueryFile, useGoogleStore } from 'src/stores/google';
-import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { isEmpty } from 'lodash';
+import { useCanvasFormHandlers } from 'src/features';
 
 const $google = useGoogleStore();
+const $router = useRouter();
+
+const scroller = ref();
 const files = ref([] as QueryFile[]);
 const page_token = ref('');
 const disable_inifinity_scroll = ref(false);
+
+const {
+    on_share,
+    on_delete
+} = useCanvasFormHandlers();
 
 async function on_load(index, done) {
     disable_inifinity_scroll.value = page_token.value === null;
@@ -56,4 +78,18 @@ async function on_load(index, done) {
     files.value.push(...result?.files);
     done();
 }
+
+async function on_delete_wrap(file_id: string) {
+    await on_delete(file_id);
+    page_token.value = '';
+    files.value = [];
+    disable_inifinity_scroll.value = false;
+    scroller.value.reset();
+}
+
+onBeforeMount(() => {
+    if (!$google.is_signed_in) {
+        $router.push('/');
+    }
+});
 </script>

@@ -1,7 +1,10 @@
 import { ref } from "vue";
 import { DownloadEventParams, ShareEventParams } from "src/components/CanvasForm.vue";
+import { useGoogleStore } from "src/stores/google";
 
 export function useCanvasFormHandlers() {
+
+    const $google = useGoogleStore();
 
     const data_url = ref('');
 
@@ -19,7 +22,7 @@ export function useCanvasFormHandlers() {
     async function on_share(share: ShareEventParams) {
         navigator.clipboard.writeText('');
         navigator.share({
-            title: share.filename,
+            title: '',
             url: `https://secret.migraso.org/v/go${share.file_id}`
         });
     }
@@ -34,8 +37,13 @@ export function useCanvasFormHandlers() {
         }
     }
 
+    async function on_delete(file_id: string) {
+        await $google.delete_file(file_id);
+    }
+
     return {
         on_share,
+        on_delete,
         on_attached_file,
         on_download,
         data_url

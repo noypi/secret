@@ -152,7 +152,6 @@ const menu_list = computed(() => [
         label: 'Hide Message',
         icon: matSystemUpdateAlt,
         route: '/',
-        hide: computed(() => !toValue(is_google_signedin)),
         click: default_menu_handler,
     },
     {

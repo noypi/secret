@@ -161,6 +161,15 @@ export const useGoogleStore = defineStore('google', () => {
         return get(response, 'data');
     }
 
+    async function delete_file(file_id: string) {
+        const endpoint = `https://www.googleapis.com/drive/v2/files/${file_id}`
+        await axios.delete(endpoint, {
+            headers: {
+                ...get_authorization(<string>access_token.value),
+            }
+        });
+    }
+
     async function drive_upload_png_file({ filename, content }: DriveUploadParams) {
         const { id } = (await get_drive_folder_id()) ?? await create_drive_folder();
         if (!id) {
@@ -287,6 +296,7 @@ export const useGoogleStore = defineStore('google', () => {
         user_info,
         set_access_token,
         get_files,
+        delete_file,
         download_drive_file,
         drive_upload_png_file,
         google_user_info,
