@@ -65,6 +65,7 @@
             </div>
 
             <div v-if="is_edit"
+                 :class="reveal_photo ? ' bg-transparent' : ''"
                  class="row text-subtitle1 full-width text-orange">
 
                 <div class="absolute-right q-ma-sm col">
