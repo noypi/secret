@@ -1,23 +1,30 @@
 <template>
-    <div class="flex canvas-form relative-position no-wrap q-mt-sm">
-        <div class="q-img__content tw-min-w-min">
+    <div v-if="!isEmpty(secret_message_json?.e) || !isEmpty(secret_message_json?.m)"
+         class="q-ml-md text-orange text-body1 text-weight-medium">
+        Secret Message Detected
+    </div>
+    <div class="canvas-form relative-position no-wrap q-mt-sm">
+        <div class="q-img__content">
             <div v-if="!is_edit && !isEmpty(props.dataUrl)"
-                 :class="{ 'full-width': !isEmpty(secret_message) }"
-                 class="">
-                <div class="row text-subtitle1">
-                    <div class="col-auto flex-inline">
+                 :class="reveal_photo ? 'bg-transparent' : ''"
+                 class="full-width">
+                <div class="items-center">
+                    <div class="absolute-right q-ma-sm">
                         <q-btn round
+                               v-if="!reveal_photo"
+                               class="q-mr-sm"
                                color="orange"
                                :icon="matEdit"
                                @click="is_edit = !is_edit" />
+                        <q-btn round
+                               :color="reveal_photo ? 'gray' : 'green'"
+                               :icon="!reveal_photo ? matVisibility : matVisibilityOff"
+                               @click="reveal_photo = !reveal_photo" />
                     </div>
-                    <div v-if="!isEmpty(secret_message_json?.e) || !isEmpty(secret_message_json?.m)"
-                         class="q-ml-md col-auto flex-inline text-orange text-body1">
-                        Secret Message Detected
-                    </div>
+
                 </div>
-                <span v-if="secret_password_required"
-                      class="q-ml-lg">
+                <div v-if="secret_password_required && !reveal_photo"
+                     class="q-mt-lg">
                     <q-input input-class="text-white text-h6"
                              label-color="orange"
                              label="Password Required"
@@ -32,8 +39,8 @@
                                     @click="is_pwd = !is_pwd" />
                         </template>
                     </q-input>
-                </span>
-                <span v-if="!isEmpty(secret_message)"
+                </div>
+                <span v-if="!isEmpty(secret_message) && !reveal_photo"
                       class="q-ml-lg full-width">
                     <q-input class=""
                              input-class="text-subtitle1 text-white"
@@ -58,58 +65,67 @@
             </div>
 
             <div v-if="is_edit"
-                 class="text-subtitle1 full-width text-orange">
+                 class="row text-subtitle1 full-width text-orange">
 
-                <span class="">
+                <div class="absolute-right q-ma-sm col">
                     <q-btn round
+                           v-if="!reveal_photo"
                            color="orange"
+                           class="q-mr-sm"
                            :icon="matEmail"
                            @click="is_edit = !is_edit" />
-                </span>
+                    <q-btn round
+                           :color="reveal_photo ? 'gray' : 'green'"
+                           :icon="!reveal_photo ? matVisibility : matVisibilityOff"
+                           @click="reveal_photo = !reveal_photo" />
+                </div>
+                <div v-if="!reveal_photo">
+                    <div class="q-mt-lg">
+                        <q-input input-class="col text-white text-h8"
+                                 label-color="orange"
+                                 label="Title"
+                                 v-model="title"
+                                 @update:model-value="title => emits('update:title', title as string)"
+                                 class="">
+                            <template v-slot:prepend>
+                                <q-icon :name="matEdit" />
+                            </template>
+                        </q-input>
+                    </div>
 
-                <q-input input-class="text-white text-h8"
-                         label-color="orange"
-                         label="Title"
-                         v-model="title"
-                         @update:model-value="title => emits('update:title', title as string)"
-                         class="">
-                    <template v-slot:prepend>
-                        <q-icon :name="matEdit" />
-                    </template>
-                </q-input>
+                    <q-input input-class="text-white text-h6"
+                             label-color="orange"
+                             label="Password"
+                             v-model="password"
+                             @update:model-value="password => emits('update:password', password as string)"
+                             :type="is_pwd ? 'password' : 'text'"
+                             class="">
+                        <template v-slot:prepend>
+                            <q-icon :name="is_pwd ? matVisibility : matVisibilityOff"
+                                    color="orange"
+                                    @click="is_pwd = !is_pwd" />
+                        </template>
+                    </q-input>
 
-                <q-input input-class="text-white text-h6"
-                         label-color="orange"
-                         label="Password"
-                         v-model="password"
-                         @update:model-value="password => emits('update:password', password as string)"
-                         :type="is_pwd ? 'password' : 'text'"
-                         class="">
-                    <template v-slot:prepend>
-                        <q-icon :name="is_pwd ? matVisibility : matVisibilityOff"
-                                color="orange"
-                                @click="is_pwd = !is_pwd" />
-                    </template>
-                </q-input>
+                    <q-input input-class="text-white text-weight-medium text-h6"
+                             label-color="orange"
+                             label="Write your message"
+                             v-model="message"
+                             filled
+                             type="textarea"
+                             @update:model-value="message => emits('update:message', message as string)" />
 
-                <q-input input-class="text-white text-weight-medium text-h6"
-                         label-color="orange"
-                         label="Write your message"
-                         v-model="message"
-                         filled
-                         type="textarea"
-                         @update:model-value="message => emits('update:message', message as string)" />
-
-                <ActionButtons :google_login="google_login"
-                               :on_share="on_share"
-                               :on_save="on_save"
-                               :on_download="on_download"
-                               :save_btn_loading="save_btn_loading"
-                               :google_signin_ready="google_signin_ready"
-                               :show_download_btn="show_download_btn"
-                               :show_google_signin="show_google_signin"
-                               :disable_share_btn="disable_share_btn"
-                               :disable_save_btn="disable_save_btn" />
+                    <ActionButtons :google_login="google_login"
+                                   :on_share="on_share"
+                                   :on_save="on_save"
+                                   :on_download="on_download"
+                                   :save_btn_loading="save_btn_loading"
+                                   :google_signin_ready="google_signin_ready"
+                                   :show_download_btn="show_download_btn"
+                                   :show_google_signin="show_google_signin"
+                                   :disable_share_btn="disable_share_btn"
+                                   :disable_save_btn="disable_save_btn" />
+                </div>
             </div>
 
             <canvas ref="canvas"
@@ -194,6 +210,7 @@ const secret_password_required = ref(!isEmpty(toValue(secret_message_json)?.e));
 const show_google_signin = ref(!is_google_signedin.value);
 const disable_save_btn = ref(!is_google_signedin.value);
 const disable_share_btn = ref(isEmpty(google_file_id.value));
+const reveal_photo = ref(false);
 
 const {
     image_cache
