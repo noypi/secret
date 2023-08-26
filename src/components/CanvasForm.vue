@@ -1,21 +1,23 @@
 <template>
     <div class="flex canvas-form relative-position no-wrap q-mt-sm">
-        <div class="column q-img__content tw-min-w-min">
+        <div class="q-img__content tw-min-w-min">
             <div v-if="!is_edit"
                  :class="{ 'full-width': !isEmpty(secret_message) }"
-                 class="col text-subtitle1">
-                <span>
-                    <q-btn round
-                           color="orange"
-                           :icon="matEdit"
-                           @click="is_edit = !is_edit" />
-                </span>
-                <span v-if="!isEmpty(secret_message_json?.e) || !isEmpty(secret_message_json?.m)"
-                      class="q-ml-md text-orange text-h6">
-                    Secret Message Detected
-                </span>
+                 class="">
+                <div class="row text-subtitle1">
+                    <div class="col-auto flex-inline">
+                        <q-btn round
+                               color="orange"
+                               :icon="matEdit"
+                               @click="is_edit = !is_edit" />
+                    </div>
+                    <div v-if="!isEmpty(secret_message_json?.e) || !isEmpty(secret_message_json?.m)"
+                         class="q-ml-md col-auto flex-inline text-orange text-body1">
+                        Secret Message Detected
+                    </div>
+                </div>
                 <span v-if="secret_password_required"
-                      class="q-ml-lg col">
+                      class="q-ml-lg">
                     <q-input input-class="text-white text-h6"
                              label-color="orange"
                              label="Password Required"
@@ -56,7 +58,7 @@
             </div>
 
             <div v-if="is_edit"
-                 class="col text-subtitle1 full-width text-orange">
+                 class="text-subtitle1 full-width text-orange">
 
                 <span class="">
                     <q-btn round
@@ -111,7 +113,7 @@
             </div>
 
             <canvas ref="canvas"
-                    class="col canvas fit">
+                    class="canvas fit">
             </canvas>
         </div>
     </div>

@@ -29,7 +29,8 @@
                    @click="props.google_login" />
 
         </div>
-        <div v-if="show_google_signin">Sign in to Google to save photo</div>
+        <div v-if="show_google_signin"
+             class="">Sign in to Google to save photo</div>
     </div>
 </template>
 
