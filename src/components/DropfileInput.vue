@@ -47,7 +47,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import { matSystemUpdateAlt } from '@quasar/extras/material-icons'
+import { matSystemUpdateAlt } from '@quasar/extras/material-icons';
 import { isEmpty } from 'lodash';
 
 const props = defineProps({

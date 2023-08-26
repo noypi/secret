@@ -1,21 +1,31 @@
-import { Ref, watch, ref, toValue, watchEffect, WatchSource } from "vue";
+import { Ref, watch, ref, toValue, watchEffect, WatchSource, computed } from "vue";
 import {
     useTokenClient,
     type AuthCodeFlowSuccessResponse,
     type AuthCodeFlowErrorResponse
 } from "vue3-google-signin";
-import { useUserStore } from "src/stores/user";
+import { isEmpty, merge } from 'lodash';
+import { USER_INFO_KEY, useUserStore } from "src/stores/user";
+import { useStorageStore } from "src/stores/storage";
+import { GOOGLE_USER_INFO_KEY, useGoogleStore } from 'src/stores/google';
 
 export interface UseGoogleSigninParams {
     on_success?: (response: AuthCodeFlowSuccessResponse) => Promise<void>;
     on_failure?: (error: AuthCodeFlowErrorResponse) => Promise<void>;
-    trigger: WatchSource;
 }
 
-export function useGoogleSignin({ trigger, on_success, on_failure }: UseGoogleSigninParams) {
-    const $user = useUserStore();
+const noop = () => { };
 
-    const is_google_signedin = ref($user.is_google_signin());
+export function useGoogleSignin(params?: UseGoogleSigninParams) {
+    const { on_success, on_failure } = merge({
+        on_success: noop,
+        on_failure: noop
+    }, params);
+
+    //const $user = useUserStore();
+    const $store = useStorageStore();
+    const $google = useGoogleStore();
+    const is_google_signedin = ref($google.is_signed_in);
 
     const { isReady, login } = useTokenClient({
         disableAutomaticPrompt: true,
@@ -28,26 +38,28 @@ export function useGoogleSignin({ trigger, on_success, on_failure }: UseGoogleSi
         ]
     });
 
-    watch(
-        trigger,
-        async () => is_google_signedin.value = $user.is_google_signin()
-    );
-
     async function on_google_signin_success(response: AuthCodeFlowSuccessResponse) {
-        is_google_signedin.value = true;
-        console.log('onsigin', { response })
-        await $user.set_google_access_token(response.access_token);
-        on_success && await on_success(response);
+        // this is set at watch on localStorage
+        // is_google_signedin.value = true;
+        await $google.set_access_token(response.access_token);
+
+        await on_success(response);
     }
 
     async function on_google_signin_error(error: AuthCodeFlowErrorResponse) {
-        is_google_signedin.value = false;
-        on_failure && await on_failure(error);
+        await on_failure(error);
     }
+
+    watch(
+        $store.get_watch(GOOGLE_USER_INFO_KEY),
+        () => {
+            is_google_signedin.value = $google.is_signed_in;
+        }
+    );
 
     return {
         is_google_signedin,
-        google_login: login,
+        google_login: () => login({ prompt: 'consent' }),
         google_signin_ready: isReady
     }
 }

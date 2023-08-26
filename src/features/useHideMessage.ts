@@ -4,6 +4,7 @@ import * as png_encoder from 'fast-png';
 
 import { useEncodedPng } from './encoded_png';
 import { get_proto } from 'src/lib/proto';
+import { encrypt } from 'src/lib/crypto';
 
 export function useHideMessage(message, password) {
 

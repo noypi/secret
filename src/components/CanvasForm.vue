@@ -1,13 +1,13 @@
 <template>
-    <div class="canvas-form relative-position no-wrap q-mt-sm">
-        <div class="q-img__content tw-min-w-min">
+    <div class="flex canvas-form relative-position no-wrap q-mt-sm">
+        <div class="column q-img__content tw-min-w-min">
             <div v-if="!is_edit"
                  :class="{ 'full-width': !isEmpty(secret_message) }"
-                 class="text-subtitle1 row">
-                <span class="col">
+                 class="col text-subtitle1">
+                <span>
                     <q-btn round
                            color="orange"
-                           icon="edit"
+                           :icon="matEdit"
                            @click="is_edit = !is_edit" />
                 </span>
                 <span v-if="!isEmpty(secret_message_json?.e) || !isEmpty(secret_message_json?.m)"
@@ -25,7 +25,7 @@
                              :type="is_pwd ? 'password' : 'text'"
                              class="">
                         <template v-slot:prepend>
-                            <q-icon :name="is_pwd ? 'visibility' : 'visibility_off'"
+                            <q-icon :name="is_pwd ? matVisibility : matVisibilityOff"
                                     color="orange"
                                     @click="is_pwd = !is_pwd" />
                         </template>
@@ -41,16 +41,27 @@
                              type="textarea"
                              v-model="secret_message"
                              readonly />
+
+                    <ActionButtons :google_login="google_login"
+                                   :on_share="on_share"
+                                   :on_save="on_save"
+                                   :on_download="on_download"
+                                   :save_btn_loading="save_btn_loading"
+                                   :google_signin_ready="google_signin_ready"
+                                   :show_download_btn="show_download_btn"
+                                   :show_google_signin="show_google_signin"
+                                   :disable_share_btn="disable_share_btn"
+                                   :disable_save_btn="disable_save_btn" />
                 </span>
             </div>
 
             <div v-if="is_edit"
-                 class="text-subtitle1 full-width text-orange">
+                 class="col text-subtitle1 full-width text-orange">
 
                 <span class="">
                     <q-btn round
                            color="orange"
-                           icon="email"
+                           :icon="matEmail"
                            @click="is_edit = !is_edit" />
                 </span>
 
@@ -61,7 +72,7 @@
                          @update:model-value="title => emits('update:title', title as string)"
                          class="">
                     <template v-slot:prepend>
-                        <q-icon name="edit" />
+                        <q-icon :name="matEdit" />
                     </template>
                 </q-input>
 
@@ -73,7 +84,7 @@
                          :type="is_pwd ? 'password' : 'text'"
                          class="">
                     <template v-slot:prepend>
-                        <q-icon :name="is_pwd ? 'visibility' : 'visibility_off'"
+                        <q-icon :name="is_pwd ? matVisibility : matVisibilityOff"
                                 color="orange"
                                 @click="is_pwd = !is_pwd" />
                     </template>
@@ -87,40 +98,20 @@
                          type="textarea"
                          @update:model-value="message => emits('update:message', message as string)" />
 
-                <div class="q-mt-sm q-gutter-x-md">
-                    <q-btn v-if="show_download_btn"
-                           class=""
-                           round
-                           color="brown-5"
-                           icon="download"
-                           @click="on_download" />
-                    <q-btn class=""
-                           round
-                           :color="disable_save_btn ? 'gray' : 'secondary'"
-                           icon="save"
-                           :loading="save_btn_loading"
-                           :disable="disable_save_btn"
-                           @click="on_save" />
-                    <q-btn class=""
-                           round
-                           :color="disable_share_btn ? 'gray' : 'primary'"
-                           icon="share"
-                           :disable="disable_share_btn"
-                           @click="on_share" />
-                    <q-btn v-if="google_signin_ready && show_google_signin"
-                           class=""
-                           square
-                           color="deep-orange"
-                           icon="eva-google-outline"
-                           label="google signin"
-                           @click="google_login" />
-
-                </div>
-                <div v-if="show_google_signin">Sign in to Google to save photo</div>
+                <ActionButtons :google_login="google_login"
+                               :on_share="on_share"
+                               :on_save="on_save"
+                               :on_download="on_download"
+                               :save_btn_loading="save_btn_loading"
+                               :google_signin_ready="google_signin_ready"
+                               :show_download_btn="show_download_btn"
+                               :show_google_signin="show_google_signin"
+                               :disable_share_btn="disable_share_btn"
+                               :disable_save_btn="disable_save_btn" />
             </div>
 
             <canvas ref="canvas"
-                    class="canvas fit">
+                    class="col canvas fit">
             </canvas>
         </div>
     </div>
@@ -128,7 +119,10 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, toValue, watch } from 'vue';
+import { matSave, matEmail, matShare, matDownload, matVisibility, matVisibilityOff, matEdit } from '@quasar/extras/material-icons';
+import { evaGoogleOutline } from '@quasar/extras/eva-icons';
 import { isEmpty, debounce, get } from 'lodash';
+import ActionButtons from './ActionButtons.vue';
 import { base64_u8 } from 'src/lib/helpers';
 import { useUserStore } from 'src/stores/user';
 import {
@@ -137,6 +131,7 @@ import {
     useGoogleSignin,
     useImageCache
 } from 'src/features';
+import { useGoogleStore } from 'src/stores/google';
 
 const props = defineProps({
     dataUrl: String,
@@ -169,6 +164,7 @@ const emits = defineEmits<{
 }>()
 
 const $user = useUserStore();
+const $google = useGoogleStore();
 
 const save_btn_loading = ref(false);
 const google_file_id = ref(props.fileId as string);
@@ -177,7 +173,7 @@ const is_edit = ref(false);
 const is_pwd = ref(true);
 const show_download_btn = ref(true);
 const { is_google_signedin, google_login, google_signin_ready } =
-    useGoogleSignin({ trigger: () => props.dataUrl });
+    useGoogleSignin();
 
 const canvas = ref(null);
 const title = ref('');
@@ -240,7 +236,7 @@ async function on_save() {
 
     const u8 = await inject_message(get_canvas_data());
 
-    const response = await $user.drive_upload_png_file({
+    const response = await $google.drive_upload_png_file({
         filename: title.value,
         content: u8
     });

@@ -23,13 +23,15 @@ import GoogleSigninForm from 'src/components/GoogleSigninForm.vue';
 import { useCanvasFormHandlers, useGoogleSignin } from 'src/features';
 import { useUserStore } from 'src/stores/user';
 import { base64_u8 } from 'src/lib/helpers';
+import { useGoogleStore } from 'src/stores/google';
 
 const $route = useRoute();
 const $router = useRouter();
 const $user = useUserStore();
+const $google = useGoogleStore();
 
 const { is_google_signedin, google_login, google_signin_ready } =
-    useGoogleSignin({ trigger: () => '' });
+    useGoogleSignin();
 
 const google_file_id = computed(() =>
     !isEmpty($route.params.id)
@@ -51,7 +53,7 @@ const {
 
 onMounted(async () => {
     if (!isEmpty(google_file_id.value)) {
-        const data = await $user.download_drive_file(google_file_id.value);
+        const data = await $google.download_drive_file(google_file_id.value);
         data_url.value = 'data:image/png;base64,' + base64_u8(data);
         show_spinner.value = false;
     }
