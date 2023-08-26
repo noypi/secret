@@ -10,7 +10,7 @@
                         bordered
                         style="width:300px"
                         class="bg-white-9 q-mx-sm q-mb-sm cursor-pointer">
-                    <q-card-section class="q-pa-sm q-ma-none">
+                    <q-card-section class="flex q-pa-sm q-ma-none">
                         <q-img :src="file.thumbnailLink"
                                @click="$router.push(`/v/${file.id}`)"
                                class="">
@@ -81,6 +81,7 @@ async function on_load(index, done) {
 
 async function on_delete_wrap(file_id: string) {
     await on_delete(file_id);
+
     page_token.value = '';
     files.value = [];
     disable_inifinity_scroll.value = false;
