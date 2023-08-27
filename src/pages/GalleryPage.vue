@@ -8,11 +8,12 @@
                 <q-card v-for="(file) in  files "
                         :key="file.id"
                         bordered
-                        style="width:300px"
+                        style="width:300px; max-height:232px"
                         class="bg-white-9 q-mx-sm q-mb-sm cursor-pointer">
                     <q-card-section class="flex q-pa-sm q-ma-none">
                         <q-img :src="file.thumbnailLink"
-                               @click="$router.push(`/v/${file.id}`)"
+                               style="max-height:210px"
+                               @click="$router.push(`/v/go${file.id}?title=${file.name.replace(/.png$/, '')}`)"
                                class="">
                             <div class="absolute-bottom text-subtitle2 text-center">
                                 {{ file.name.replace(/.png$/, '') }}

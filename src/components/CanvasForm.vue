@@ -1,15 +1,16 @@
 <template>
     <div v-if="!isEmpty(secret_message_json?.e) || !isEmpty(secret_message_json?.m)"
-         class="q-ml-md text-orange text-body1 text-weight-medium">
-        Secret Message Detected
+         style="text-align: center"
+         class="q-ml-md text-orange text-body1 text-weight-medium full-width">
+        <span>Secret Message Detected</span>
     </div>
     <div class="canvas-form relative-position no-wrap q-mt-sm">
         <div class="q-img__content">
             <div v-if="!is_edit && !isEmpty(props.dataUrl)"
                  :class="reveal_photo ? 'bg-transparent' : ''"
                  class="full-width">
-                <div class="items-center">
-                    <div class="absolute-right q-ma-sm">
+                <div class="full-width q-mb-lg q-pb-md">
+                    <div class="absolute-right q-pa-sm">
                         <q-btn round
                                v-if="!reveal_photo"
                                class="q-mr-sm"
@@ -40,8 +41,8 @@
                         </template>
                     </q-input>
                 </div>
-                <span v-if="!isEmpty(secret_message) && !reveal_photo"
-                      class="q-ml-lg full-width">
+                <div v-if="!isEmpty(secret_message) && !reveal_photo"
+                     class="q-ml-lg full-width">
                     <q-input class=""
                              input-class="text-subtitle1 text-white"
                              label-color="orange"
@@ -61,7 +62,7 @@
                                    :show_google_signin="show_google_signin"
                                    :disable_share_btn="disable_share_btn"
                                    :disable_save_btn="disable_save_btn" />
-                </span>
+                </div>
             </div>
 
             <div v-if="is_edit"
@@ -152,12 +153,6 @@ import {
 } from 'src/features';
 import { useGoogleStore } from 'src/stores/google';
 
-const props = defineProps({
-    dataUrl: String,
-    width: String,
-    fileId: String,
-})
-
 export interface DownloadEventParams {
     data_url: string;
     filename: string;
@@ -182,6 +177,15 @@ const emits = defineEmits<{
     (e: 'download', download: DownloadEventParams): void
 }>()
 
+const props = defineProps<{
+    dataUrl: string,
+    width?: string,
+    fileId?: string,
+    title: string,
+    message: string,
+    password: string
+}>();
+
 const $user = useUserStore();
 const $google = useGoogleStore();
 
@@ -195,9 +199,9 @@ const { is_google_signedin, google_login, google_signin_ready } =
     useGoogleSignin();
 
 const canvas = ref(null);
-const title = ref('');
-const message = ref('');
-const password = ref('');
+const title = ref(props.title);
+const message = ref(props.message);
+const password = ref(props.password);
 
 const { inject_message } = useHideMessage(message, password);
 const {
@@ -222,6 +226,14 @@ const {
         if (isEmpty(secret_message_json.value)) {
             embed_logo(ctx);
         }
+        else if (!isEmpty(secret_message)) {
+            message.value = secret_message.value;
+        }
+
+        // when there is no message, show edit mode
+        is_edit.value = isEmpty(google_file_id.value)
+            && isEmpty(secret_message.value)
+            && (isEmpty(secret_message_json.value?.e || secret_message_json.value?.m));
     }
 })
 
@@ -284,18 +296,19 @@ function get_canvas_data(context?: any) {
     return image_data;
 }
 
-
-function reset_data() {
-    is_edit.value = false;
-    password.value = '';
-    message.value = '';
-    title.value = '';
-}
-
 onMounted(async () => {
     image_logo.src = '/images/branding.png';
 
 });
+
+watch(
+    secret_message,
+    val => {
+        if (!isEmpty(val)) {
+            message.value = val;
+        }
+    }
+);
 
 watch(
     secret_message_json,
@@ -326,7 +339,7 @@ watch(
 watch(
     () => props.dataUrl,
     async val => {
-        reset_data();
+        is_edit.value = true;
         image_cache.src = <string>val;
         img_subtitle1.value = isEmpty(val) ? 'none' : 'block';
     }

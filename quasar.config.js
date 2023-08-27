@@ -87,12 +87,16 @@ module.exports = configure(function (/* ctx */) {
             env: dotenv,
             // rawDefine: {}
             // ignorePublicFolder: true,
-            // minify: false,
+            minify: true,
             // polyfillModulePreload: true,
             // distDir
 
             // extendViteConf (viteConf) {},
             // viteVuePluginOptions: {},
+            uglifyOptions: {
+                compress: {},
+                mangle: {}
+            },
 
             vitePlugins: [
                 ['@intlify/vite-plugin-vue-i18n', {

@@ -1,5 +1,6 @@
 <template>
     <div class="flex tw-justify-center q-pa-md">
+        <div v-if="!isEmpty(error_message)">{{ error_message }}</div>
         <q-spinner-ios v-if="show_spinner"
                        color="primary"
                        size="100px" />
@@ -15,7 +16,7 @@
 
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { isEmpty } from 'lodash';
 
 import CanvasForm from 'src/components/CanvasForm.vue';
@@ -24,6 +25,7 @@ import { useCanvasFormHandlers, useGoogleSignin } from 'src/features';
 import { useUserStore } from 'src/stores/user';
 import { base64_u8 } from 'src/lib/helpers';
 import { useGoogleStore } from 'src/stores/google';
+import { compileScript } from 'vue/compiler-sfc';
 
 const $route = useRoute();
 const $router = useRouter();
@@ -40,9 +42,10 @@ const google_file_id = computed(() =>
         : ''
 );
 
+const error_message = ref('');
 const password = ref('');
 const message = ref('');
-const title = ref('');
+const title = ref(<string>$route.query.title ?? '');
 const show_spinner = ref(true);
 
 const {
@@ -51,11 +54,34 @@ const {
     data_url
 } = useCanvasFormHandlers();
 
+function reset_data() {
+    title.value = !isEmpty($route.query?.title)
+        ? $route.query?.title
+        : '';
+    password.value = '';
+    message.value = '';
+}
+
+async function download_file(file_id: string) {
+    const { data } = await $google.download_drive_file(google_file_id.value);
+
+    reset_data();
+    data_url.value = 'data:image/png;base64,' + base64_u8(data);
+    show_spinner.value = false;
+    error_message.value = '';
+}
+
 onMounted(async () => {
     if (!isEmpty(google_file_id.value)) {
-        const data = await $google.download_drive_file(google_file_id.value);
-        data_url.value = 'data:image/png;base64,' + base64_u8(data);
-        show_spinner.value = false;
+        try {
+            await download_file(google_file_id.value);
+        }
+        catch (e) {
+            show_spinner.value = false;
+            console.error('file not found', { e });
+            console.error(e.stack)
+            error_message.value = 'file not found'
+        }
     }
     else {
         $router.push('/');

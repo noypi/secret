@@ -6,12 +6,13 @@
 
         <div class="flex justify-center block q-mt-lg full-width">
             <DropfileInput v-if="isEmpty($route.params.id)"
-                           class="justify-center tw-justify-center block full-width"
+                           class="justify-center tw-justify-center block full-width q-mb-lg"
                            width="300px"
                            v-model:password="password"
                            @on-attach-file="on_attached_file" />
 
-            <CanvasForm :data-url="data_url"
+            <CanvasForm class=""
+                        :data-url="data_url"
                         v-model:message="message"
                         v-model:password="password"
                         v-model:title="title"
@@ -22,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { isEmpty } from 'lodash';
 
@@ -43,13 +44,4 @@ const {
     data_url
 } = useCanvasFormHandlers();
 
-
-// onMounted(async () => {
-//     if (!isEmpty(google_file_id.value)) {
-//         // data_url.value = await get_png_data_url_from_link(
-//         //     get_google_direct_link(google_file_id.value)
-//         // );
-//     }
-
-// });
 </script>

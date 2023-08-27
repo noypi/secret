@@ -38,6 +38,7 @@ export interface GoogleUserInfo {
 
 export interface GTokenInfo extends GoogleTokenInfo {
     access_token: string;
+    expire_date: string;
 }
 
 export interface GUserInfo extends GoogleUserInfo {
@@ -94,7 +95,7 @@ export const useGoogleStore = defineStore('google', () => {
             responseType: 'arraybuffer'
         });
 
-        return get(response, 'data');
+        return { data: get(response, 'data') };
     }
 
     async function get_parent_folder() {
@@ -242,7 +243,11 @@ export const useGoogleStore = defineStore('google', () => {
         return get(response, 'data');
     }
 
-    async function google_token_info(token?: string): Promise<GoogleTokenInfo> {
+    async function google_token_info(token?: string): Promise<GoogleTokenInfo | null> {
+        if (isEmpty(token)) {
+            return null;
+        }
+
         const google_token = isEmpty(token)
             ? toValue(access_token)
             : token;
@@ -266,7 +271,10 @@ export const useGoogleStore = defineStore('google', () => {
             return;
         }
 
-        const token_info = merge(gtoken_info, { access_token });
+        const token_info = merge(gtoken_info, {
+            access_token,
+            expire_date: (new Date(Date.now() + ((gtoken_info?.expires_in ?? 0) * 1000))).toString()
+        });
         const user_info = merge(guser_info, { token_info })
 
         $store.set(GOOGLE_USER_INFO_KEY, user_info);
@@ -278,7 +286,7 @@ export const useGoogleStore = defineStore('google', () => {
         }
 
         const gtoken_info = await google_token_info(access_token?.value);
-        if (!gtoken_info.expires_in) {
+        if (!gtoken_info?.expires_in) {
             $store.clear();
             return;
         }

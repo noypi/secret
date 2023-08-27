@@ -1,6 +1,7 @@
-import { ref } from "vue";
+import { isMemoSame, ref } from "vue";
 import { DownloadEventParams, ShareEventParams } from "src/components/CanvasForm.vue";
 import { useGoogleStore } from "src/stores/google";
+import { isEmpty } from 'lodash';
 
 export function useCanvasFormHandlers() {
 
@@ -20,10 +21,13 @@ export function useCanvasFormHandlers() {
     }
 
     async function on_share(share: ShareEventParams) {
+        const params = !isEmpty(share.filename)
+            ? `?title=${share.filename.replace(/.png$/, '')}`
+            : '';
         navigator.clipboard.writeText('');
         navigator.share({
             title: '',
-            url: `https://secret.migraso.org/v/go${share.file_id}`
+            url: `https://secret.migraso.org/v/go${share.file_id}` + params
         });
     }
 

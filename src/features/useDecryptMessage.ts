@@ -17,6 +17,8 @@ export function useDecryptMessage(json, password) {
             if (!isEmpty(encrypted_json.e)
                 && !isEmpty(pass)) {
 
+                console.log('trying to decrypt')
+
                 secret_message.value = await decrypt({
                     password: pass,
                     message: encrypted_json
