@@ -95,7 +95,7 @@ export const useGoogleStore = defineStore('google', () => {
             responseType: 'arraybuffer'
         });
 
-        return { data: get(response, 'data') };
+        return { data: get(response, 'data'), download_url };
     }
 
     async function get_parent_folder() {

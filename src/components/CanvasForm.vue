@@ -183,7 +183,8 @@ const props = defineProps<{
     fileId?: string,
     title: string,
     message: string,
-    password: string
+    password: string,
+    imgDirectLink?: string
 }>();
 
 const $user = useUserStore();

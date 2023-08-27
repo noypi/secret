@@ -8,6 +8,7 @@
                     v-model:message="message"
                     v-model:password="password"
                     v-model:title="title"
+                    :img-direct-link="img_direct_link"
                     :file-id="google_file_id"
                     @share="on_share"
                     @download="on_download" />
@@ -47,6 +48,7 @@ const password = ref('');
 const message = ref('');
 const title = ref(<string>$route.query.title ?? '');
 const show_spinner = ref(true);
+const img_direct_link = ref('');
 
 const {
     on_share,
@@ -63,9 +65,11 @@ function reset_data() {
 }
 
 async function download_file(file_id: string) {
-    const { data } = await $google.download_drive_file(google_file_id.value);
+    const { data, download_url } = await $google.download_drive_file(google_file_id.value);
 
     reset_data();
+
+    img_direct_link.value = download_url;
     data_url.value = 'data:image/png;base64,' + base64_u8(data);
     show_spinner.value = false;
     error_message.value = '';
