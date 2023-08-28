@@ -58,8 +58,7 @@
             </q-toolbar>
         </q-header>
 
-        <q-drawer show-if-above
-                  v-model="show_menu"
+        <q-drawer v-model="show_menu"
                   side="left"
                   bordered>
             <q-scroll-area class="fit">

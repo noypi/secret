@@ -98,3 +98,7 @@ export async function decrypt({ password, message }: DecryptParams) {
     return decode_str(decrypted);
 }
 
+export async function hash256(message: string) {
+    const data = encode_str(message);
+    return subtle.digest("SHA-256", data);
+}
