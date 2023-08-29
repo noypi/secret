@@ -4,9 +4,9 @@ import { type Room } from 'trystero';
 import { merge, isEmpty } from 'lodash';
 
 import { useJoinRoom } from 'src/features';
-import { Peers, UseChatPeerHandlerResult, useChatPeerHandler } from 'src/pages/useChatPeerHandler';
+import { Peers, UseChatPeerHandlerResult, useChatPeerHandler } from 'src/features/useChatPeerHandler';
 import { ChatMessage, ChatRoomDetail, ChatUser } from 'src/models/chat';
-import { useChatBasics } from 'src/pages/useChatBasics';
+import { UseChatBasicsResult, useChatBasics } from 'src/features/useChatBasics';
 import { hash256 } from 'src/lib/crypto';
 
 export interface RoomItem {
@@ -31,8 +31,10 @@ export interface Rooms {
     [id: string]: RoomItem
 }
 
+export type ChatBasics = UseChatBasicsResult;
+
 export interface RoomMessages {
-    [room_id: string]: Ref<ChatMessage[]>;
+    [room_id: string]: ChatBasics
 }
 
 export const useChatStore = defineStore('chat', () => {
@@ -60,11 +62,12 @@ export const useChatStore = defineStore('chat', () => {
             secret,
             room
         } as RoomItem;
-        rooms.value = merge(rooms.value, { [id]: room_item });
+
+        rooms.value[id] = room_item;
 
         // protocol
-        const messages = useChatBasics(room_item, my_detail);
-        room_messages.value = merge(room_messages.value, { [id]: messages });
+        const chat_basics_result = useChatBasics(room_item, my_detail);
+        room_messages.value = merge(room_messages.value, { [id]: chat_basics_result });
 
         watchEffect(() => {
             const me = toValue(my_detail);
@@ -72,9 +75,18 @@ export const useChatStore = defineStore('chat', () => {
         });
     }
 
+    function get_room_messages(room_id: string): ChatBasics {
+        return room_messages.value[room_id];
+    }
+
     function send_message(room_id: string, data: ChatMessage) {
-        const [send] = toValue(rooms)[room_id].peer_handlers.get_sender_and_getter('message');
-        send(data);
+        const chat_basics = get_room_messages(room_id);
+        chat_basics.send_message(data);
+    }
+
+    function touch_room(room_id: string) {
+        const chat_basics = get_room_messages(room_id);
+        chat_basics.touch_messages();
     }
 
     function get_room_item(id: string): RoomItem {
@@ -99,6 +111,7 @@ export const useChatStore = defineStore('chat', () => {
         get_room_item,
         add_room,
         set_room_detail,
+        touch_room,
         leave
     }
 });

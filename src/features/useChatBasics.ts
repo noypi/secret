@@ -2,13 +2,15 @@ import { Ref, ref, toValue, watch, watchEffect } from "vue";
 import { RoomItem } from "src/stores/chat";
 import { isEmpty } from 'lodash';
 import { useChatPeerHandler } from "./useChatPeerHandler";
-import { ChatMessage, ChatUser } from "src/models/chat";
+import { ChatMessage, ChatSender, ChatUser } from "src/models/chat";
 
-export interface useChatBasicsResult {
-    messages: Ref<ChatMessage[]>
+export interface UseChatBasicsResult {
+    messages: Ref<ChatMessage[]>;
+    send_message: (data: ChatMessage) => void;
+    touch_messages: () => void
 }
 
-export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>) {
+export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): UseChatBasicsResult {
 
     const messages = ref([]) as Ref<ChatMessage[]>;
 
@@ -46,8 +48,21 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>) {
         messages.value = [...messages.value, data];
     }
 
+    function send_message(data: ChatMessage) {
+        const [send] = room_item.peer_handlers.get_sender_and_getter('message');
+        send(data);
+        messages.value = [...messages.value, data];
+        console.log('sent message', messages)
+    }
+
+    function touch_messages() {
+        messages.value = [...messages.value];
+    }
+
     return {
-        messages
+        messages,
+        send_message,
+        touch_messages,
     }
 
 }

@@ -12,7 +12,8 @@ export const useUserStore = defineStore('user', {
     state: () => ({
         pwa_prompt: null,
         pwa_display_mode: '',
-        pwa_choice: ''
+        pwa_choice: '',
+        show_header: true,
     }),
 
     getters: {
@@ -30,6 +31,11 @@ export const useUserStore = defineStore('user', {
     },
 
     actions: {
+
+        set_show_header(b: boolean) {
+            this.show_header = b;
+        },
+
         set_pwa_prompt(prompt: any) {
             this.pwa_prompt = prompt;
         },

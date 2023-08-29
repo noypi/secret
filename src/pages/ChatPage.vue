@@ -26,12 +26,16 @@
         </div>
 
 
-        <vue-advanced-chat height="calc(100vh - 30px)"
+        <vue-advanced-chat ref="adv_chat"
+                           height="calc(100vh - 60px)"
                            :current-user-id="my_user_id"
                            :rooms="JSON.stringify(rooms)"
                            :rooms-loaded="true"
                            :messages="messages"
-                           :messages-loaded="messages_loaded"
+                           :messages-loaded="true"
+                           :loading-rooms="false"
+                           :load-first-room="false"
+                           @toggle-rooms-list="on_toggle_rooms_list"
                            @send-message="send_message($event.detail[0])"
                            @fetch-messages="fetch_message($event.detail[0])">
             <template v-slot:room-header="">
@@ -49,19 +53,19 @@
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
 import { computed, onMounted, ref, toValue, watch } from 'vue';
-import * as advanced_chat from 'vue-advanced-chat';
 import { nanoid } from 'nanoid';
-import { flatten, isEmpty } from 'lodash';
+import { get, flatten, isEmpty } from 'lodash';
+import moment from 'moment';
 
 import { useChatStore } from 'src/stores/chat';
 import { ChatMessage, SendMessageParam } from 'src/models/chat';
+import { useUserStore } from 'src/stores/user';
 
-
-advanced_chat.register();
-
+const $user = useUserStore();
 const $chat = useChatStore();
 const $q = useQuasar();
 
+const adv_chat = ref();
 const my_user_id = ref(nanoid());
 const my_user_name = ref('');
 const my_avatar_data_url = ref('');
@@ -80,14 +84,28 @@ const rooms = computed(() => (
 ))
 
 
-const messages = ref([]);
-const m = computed(() => (
-    flatten(
-        Object.values(toValue($chat.messages))
-            .map(msgs_ref => toValue(msgs_ref))
+const messages = computed(() => {
+    return (
+        flatten(
+            Object.values(toValue($chat.messages))
+                .map(chat_basics => toValue(chat_basics.messages))
+        )
+            .map((msg: ChatMessage) => format_timestamp(msg))
     )
-));
-const messages_loaded = ref(false);
+});
+
+function format_timestamp(msg: ChatMessage) {
+    console.log({ msg })
+    msg.timestamp = moment.duration(Date.now() - msg.timestamp_raw).humanize();
+    return msg;
+}
+
+watch(
+    messages,
+    val => {
+        console.log('updates on messages =>', toValue(messages))
+    }
+)
 
 function on_avatar_file(file: File) {
     my_avatar_data_url.value = '';
@@ -114,25 +132,34 @@ function send_message(params: SendMessageParam) {
         content,
         roomId
     } = params;
-    console.log('send', params);
-
-    const room_item = $chat.get_room_item(roomId);
 
     const data = {
         _id: nanoid(),
         senderId: my_user_id.value,
-        timestamp: (new Date()).toString(),
+        timestamp: '',
+        timestamp_raw: Date.now(),
         seen: true,
         content
     };
     $chat.send_message(roomId, data);
-
-    messages.value = [...messages.value, data];
 }
 
 function fetch_message({ room, options }) {
-    messages.value = [];
-    messages_loaded.value = true;
+    // room is being opened
+    $user.set_show_header(false);
+    $chat.touch_room(room.roomId);
+    console.log('<warn>fetching messages...', { room });
+
+    console.log({ av: adv_chat.value })
+    adv_chat.value.messagesLoaded = true;
+    adv_chat.value.showLoader = false;
+    adv_chat.value.loadingMoreMessages = false;
+    adv_chat.value.loadingMessages = true;
+}
+
+function on_toggle_rooms_list(evt) {
+    const is_open = get(evt, 'detail.0.opened');
+    $user.set_show_header(is_open);
 }
 
 watch(

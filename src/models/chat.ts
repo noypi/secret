@@ -1,7 +1,7 @@
 import { type ActionSender, type ActionReceiver, type ActionProgress } from "trystero";
 
-export type ChatSender = ActionSender<any>;
-export type ChatGetter = ActionReceiver<any>;
+export type ChatSender = ActionSender<ChatMessage>;
+export type ChatGetter = ActionReceiver<ChatMessage>;
 export type ChatProgress = ActionProgress;
 
 export interface ChatUser {
@@ -40,6 +40,7 @@ export interface ChatMessage {
     content: string;
     senderId: string; // user id
     timestamp?: string; // example 'December 11, 2019 at 4:00:00 PM'
+    timestamp_raw: number,
     seen?: boolean; // if seen or not
     indexId?: number,
     username?: string; //'John Doe',

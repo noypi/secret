@@ -1,7 +1,7 @@
 <template>
     <q-layout view="hHh lpR fFf">
-        <q-header reveal
-                  bordered
+        <q-header bordered
+                  v-model="$user.show_header"
                   class="bg-white text-white">
             <q-toolbar class="text-black">
                 <q-btn flat
