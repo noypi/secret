@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { isEmpty } from 'lodash';
 import { useStorageStore } from './storage';
-import { GUserInfo, useGoogleStore } from './google';
+import { GOOGLE_USER_INFO_KEY, GUserInfo, useGoogleStore } from './google';
 import { revokeAccessToken } from 'vue3-google-signin';
 
 const $store = useStorageStore();
@@ -58,7 +58,7 @@ export const useUserStore = defineStore('user', {
             if (!isEmpty(access_token)) {
                 revokeAccessToken(access_token);
             }
-            $store.clear();
+            $store.remove(GOOGLE_USER_INFO_KEY);
         },
     }
 });

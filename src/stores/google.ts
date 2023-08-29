@@ -287,7 +287,7 @@ export const useGoogleStore = defineStore('google', () => {
 
         const gtoken_info = await google_token_info(access_token?.value);
         if (!gtoken_info?.expires_in) {
-            $store.clear();
+            $store.remove(GOOGLE_USER_INFO_KEY);
             return;
         }
 

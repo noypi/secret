@@ -8,6 +8,7 @@ import { Peers, UseChatPeerHandlerResult, useChatPeerHandler } from 'src/feature
 import { ChatMessage, ChatRoomDetail, ChatUser } from 'src/models/chat';
 import { UseChatBasicsResult, useChatBasics } from 'src/features/useChatBasics';
 import { hash256 } from 'src/lib/crypto';
+import { LocalStorage } from 'quasar';
 
 export interface RoomItem {
     room: Ref<Room>
@@ -37,14 +38,17 @@ export interface RoomMessages {
     [room_id: string]: ChatBasics
 }
 
+const MY_DETAIL_KEY = '--cu';
+
 export const useChatStore = defineStore('chat', () => {
 
-    const my_detail = ref({}) as Ref<ChatUser>;
+    const my_detail = ref(LocalStorage.getItem(MY_DETAIL_KEY) ?? {}) as Ref<ChatUser>;
     const rooms = ref({}) as Ref<Rooms>;
     const room_messages = ref({}) as Ref<RoomMessages>;
 
     function set_my_detail(detail: ChatUser) {
         my_detail.value = detail;
+        LocalStorage.set(MY_DETAIL_KEY, detail);
     }
 
     function add_room({ id, password }: AddRoomParams) {

@@ -1,5 +1,6 @@
 <template>
-    <div class="full-width">
+    <div class="full-width"
+         style="min-height: inherit;">
         <div v-if="show_chat_user_form"
              class="flex row full-width justify-center items-center">
             <q-card class="q-mt-lg q-px-sm">
@@ -25,9 +26,9 @@
             </q-card>
         </div>
 
-
-        <vue-advanced-chat ref="adv_chat"
-                           height="calc(100vh - 60px)"
+        <vue-advanced-chat v-else
+                           ref="adv_chat"
+                           :height="$q.platform.is.mobile ? 'calc(100vh - 60px)' : $user.show_header ? 'calc(100vh - 55px)' : 'calc(100vh - 10px)'"
                            :current-user-id="my_user_id"
                            :rooms="JSON.stringify(rooms)"
                            :rooms-loaded="true"
@@ -35,6 +36,7 @@
                            :messages-loaded="true"
                            :loading-rooms="false"
                            :load-first-room="false"
+                           :show-add-room="false"
                            @toggle-rooms-list="on_toggle_rooms_list"
                            @send-message="send_message($event.detail[0])"
                            @fetch-messages="fetch_message($event.detail[0])">
