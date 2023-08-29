@@ -1,29 +1,75 @@
 <template>
-    <div>
+    <div class="full-width">
+        <div v-if="show_chat_user_form"
+             class="flex row full-width justify-center items-center">
+            <q-card class="q-mt-lg q-px-sm">
+                <q-card-section>
+                    <span class="text-h6 text-grey">Enter your chat identity</span>
+                </q-card-section>
+                <q-card-section>
+                    <img ref="img_avatar_preview"
+                         width="250">
+                    <q-input v-model="my_user_name"
+                             label="User name">
+                    </q-input>
+                    <q-file v-model="my_avatar_file"
+                            label="Browse avatar image"
+                            @update:model-value="on_avatar_file" />
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn flat
+                           label="Update"
+                           :disable="isEmpty(my_user_name) || isEmpty(my_avatar_data_url)"
+                           @click="on_my_detail" />
+                </q-card-actions>
+            </q-card>
+        </div>
+
+
         <vue-advanced-chat height="calc(100vh - 30px)"
-                           :current-user-id="my_id"
+                           :current-user-id="my_user_id"
                            :rooms="JSON.stringify(rooms)"
                            :rooms-loaded="true"
                            :messages="messages"
                            :messages-loaded="messages_loaded"
                            @send-message="send_message($event.detail[0])"
-                           @fetch-messages="fetch_message($event.detail[0])" />
+                           @fetch-messages="fetch_message($event.detail[0])">
+            <template v-slot:room-header="">
+                <div class="text-h2">
+                    welcome
+                </div>>
+            </template>
+            <template v-slot:messages-empty="">
+                affdfaf
+            </template>
+        </vue-advanced-chat>
     </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toValue } from 'vue';
-import { register } from 'vue-advanced-chat';
+import { useQuasar } from 'quasar';
+import { computed, onMounted, ref, toValue, watch } from 'vue';
+import * as advanced_chat from 'vue-advanced-chat';
 import { nanoid } from 'nanoid';
-import { flatten } from 'lodash';
+import { flatten, isEmpty } from 'lodash';
 
 import { useChatStore } from 'src/stores/chat';
 import { ChatMessage, SendMessageParam } from 'src/models/chat';
-register();
+
+
+advanced_chat.register();
 
 const $chat = useChatStore();
+const $q = useQuasar();
 
-const my_id = ref('1234');
+const my_user_id = ref(nanoid());
+const my_user_name = ref('');
+const my_avatar_data_url = ref('');
+const my_avatar_file = ref(null);
+const img_avatar_preview = ref(null);
+
+const show_chat_user_form = computed(() => isEmpty(toValue($chat.my_detail)));
+
 const rooms = computed(() => (
     Object.keys(toValue($chat.rooms))
         .map(room_id => ({
@@ -34,13 +80,34 @@ const rooms = computed(() => (
 ))
 
 
-const messages = computed(() => (
+const messages = ref([]);
+const m = computed(() => (
     flatten(
         Object.values(toValue($chat.messages))
             .map(msgs_ref => toValue(msgs_ref))
     )
 ));
 const messages_loaded = ref(false);
+
+function on_avatar_file(file: File) {
+    my_avatar_data_url.value = '';
+    const reader = new FileReader();
+
+    reader.readAsDataURL(file);
+    reader.onload = (e) => {
+        my_avatar_data_url.value = 'data:image/png;base64' + <string>reader.result;
+        img_avatar_preview.value.src = my_avatar_data_url.value;
+    }
+}
+
+function on_my_detail() {
+    $chat.set_my_detail({
+        _id: my_user_id.value,
+        username: my_user_name.value,
+        avatar: my_avatar_data_url.value
+    })
+
+}
 
 function send_message(params: SendMessageParam) {
     const {
@@ -53,12 +120,12 @@ function send_message(params: SendMessageParam) {
 
     const data = {
         _id: nanoid(),
-        senderId: my_id.value,
+        senderId: my_user_id.value,
         timestamp: (new Date()).toString(),
         seen: true,
         content
     };
-    room_item.handlers.send_message(data);
+    $chat.send_message(roomId, data);
 
     messages.value = [...messages.value, data];
 }
@@ -67,4 +134,26 @@ function fetch_message({ room, options }) {
     messages.value = [];
     messages_loaded.value = true;
 }
+
+watch(
+    rooms,
+    val => {
+        const rs = toValue(rooms)
+        console.log('on rooms', rs, { users: toValue(rs?.at(0)?.users) });
+    }
+)
+
+onMounted(() => {
+    if (isEmpty($chat.my_detail.value)) {
+        show_chat_user_form.value = true;
+    }
+
+    const id = 'test room';
+    $chat.add_room({ id: id, password: 'nopass' });
+    $chat.set_room_detail(id, {
+        roomName: 'my room',
+        avatar: 'https://cdn.quasar.dev/img/parallax2.jpg',
+        users: []
+    });
+});
 </script>

@@ -1,5 +1,6 @@
 import { Ref, ref, toValue, watch, watchEffect } from "vue";
 import { RoomItem } from "src/stores/chat";
+import { isEmpty } from 'lodash';
 import { useChatPeerHandler } from "./useChatPeerHandler";
 import { ChatMessage, ChatUser } from "src/models/chat";
 
@@ -7,15 +8,18 @@ export interface useChatBasicsResult {
     messages: Ref<ChatMessage[]>
 }
 
-export function useChatBasics(room_item: RoomItem, my_detail: ChatUser) {
+export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>) {
 
     const messages = ref([]) as Ref<ChatMessage[]>;
 
     watchEffect(() => {
+        const me = toValue(my_detail);
         const room = toValue(room_item.room);
-        if (!room) {
+        if (isEmpty(room) || isEmpty(me)) {
             return;
         }
+
+        console.log('initializing chat basics');
 
         const [send_message, on_message] = room_item.peer_handlers.add_sender_and_getter('message');
         on_message(on_message_handler);
@@ -24,16 +28,20 @@ export function useChatBasics(room_item: RoomItem, my_detail: ChatUser) {
         const [send_info, get_info] = room_item.peer_handlers.add_sender_and_getter('user_info');
 
         room.onPeerJoin((peer_id: string) => {
-            send_info({ info: my_detail });
+            const data = { ...me };
+            console.log('on peer join', data);
+            send_info(data);
         });
 
         get_info((data: any, peer_id: string) => {
+            console.log('get_info', { data })
             room_item.set_peer_detail(data);
         })
 
     });
 
     function on_message_handler(raw_data: any, peer_id: string) {
+        console.log('useChatBasics on_message', { raw_data })
         const data = raw_data;
         messages.value = [...messages.value, data];
     }

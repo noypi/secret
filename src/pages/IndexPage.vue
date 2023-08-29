@@ -19,6 +19,15 @@
                         @share="on_share"
                         @download="on_download" />
         </div>
+        <amp-ad width="100vw"
+                height="320"
+                type="adsense"
+                data-ad-client="ca-pub-1377637097769377"
+                data-ad-slot="6169123490"
+                data-auto-format="rspv"
+                data-full-width="">
+            <div overflow=""></div>
+        </amp-ad>
     </div>
 </template>
 

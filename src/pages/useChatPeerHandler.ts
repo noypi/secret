@@ -1,5 +1,5 @@
 import { Ref, ref, toValue, watchEffect } from 'vue';
-import { merge, has } from 'lodash';
+import { merge, has, isEmpty } from 'lodash';
 import { ChatGetter, ChatProgress, ChatSender, ChatUser } from 'src/models/chat';
 import { RoomItem } from 'src/stores/chat';
 import { Room } from 'trystero';
@@ -31,10 +31,11 @@ export function useChatPeerHandler(roomref: Ref<Room>) {
 
     watchEffect(() => {
         const room = toValue(roomref);
-        if (!room) {
+        if (isEmpty(room)) {
             return;
         }
 
+        console.log('useChatPeerHandler', { room })
         room.onPeerJoin(add_peer);
         room.onPeerLeave(remove_peer);
     })

@@ -40,8 +40,9 @@ module.exports = configure(function (/* ctx */) {
             'polyfills',
             'global',
             'google-sigin',
-            'i18n',
+            //'i18n',
             'axios',
+            'others'
         ],
 
         // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#css
@@ -141,7 +142,8 @@ module.exports = configure(function (/* ctx */) {
 
             // Quasar plugins
             plugins: [
-                'LocalStorage'
+                'LocalStorage',
+                'Dialog'
             ]
         },
 

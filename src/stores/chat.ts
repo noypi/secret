@@ -1,17 +1,13 @@
 import { defineStore } from 'pinia';
-import { Ref, ref } from 'vue';
+import { Ref, ref, toValue, watchEffect } from 'vue';
 import { type Room } from 'trystero';
-import { merge } from 'lodash';
+import { merge, isEmpty } from 'lodash';
 
-import { UseRoomHandlersResult, useJoinRoom, useRoomHandlers } from 'src/features';
+import { useJoinRoom } from 'src/features';
 import { Peers, UseChatPeerHandlerResult, useChatPeerHandler } from 'src/pages/useChatPeerHandler';
 import { ChatMessage, ChatRoomDetail, ChatUser } from 'src/models/chat';
 import { useChatBasics } from 'src/pages/useChatBasics';
-
-export interface AddRoomParams {
-    hash: string;
-    id: string;
-}
+import { hash256 } from 'src/lib/crypto';
 
 export interface RoomItem {
     room: Ref<Room>
@@ -20,6 +16,15 @@ export interface RoomItem {
     get_peer: (id: string) => ChatUser,
     peers: Ref<Peers>,
     set_peer_detail: (detail: ChatUser) => void;
+}
+
+export interface AddRoomParams {
+    id: string;
+    password: string;
+}
+
+export interface RoomSecret {
+    password: string;
 }
 
 export interface Rooms {
@@ -40,22 +45,36 @@ export const useChatStore = defineStore('chat', () => {
         my_detail.value = detail;
     }
 
-    function add_room({ id, hash }: AddRoomParams) {
-        const room = useJoinRoom(hash) as Ref<Room>;
+    function add_room({ id, password }: AddRoomParams) {
+        const { room, join } = useJoinRoom(id);
         const peer_handlers = useChatPeerHandler(room);
+        const secret = {
+            password
+        }
 
         const room_item = {
             peer_handlers,
             get_peer: peer_handlers.get_peer,
             peers: peer_handlers.peers,
             set_peer_detail: peer_handlers.set_detail,
+            secret,
             room
         } as RoomItem;
         rooms.value = merge(rooms.value, { [id]: room_item });
 
         // protocol
-        const messages = useChatBasics(room_item, my_detail.value);
+        const messages = useChatBasics(room_item, my_detail);
         room_messages.value = merge(room_messages.value, { [id]: messages });
+
+        watchEffect(() => {
+            const me = toValue(my_detail);
+            !isEmpty(me) && join();
+        });
+    }
+
+    function send_message(room_id: string, data: ChatMessage) {
+        const [send] = toValue(rooms)[room_id].peer_handlers.get_sender_and_getter('message');
+        send(data);
     }
 
     function get_room_item(id: string): RoomItem {
@@ -72,7 +91,9 @@ export const useChatStore = defineStore('chat', () => {
     }
 
     return {
+        my_detail,
         rooms,
+        send_message,
         messages: room_messages,
         set_my_detail,
         get_room_item,

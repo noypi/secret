@@ -5,4 +5,3 @@ export * from './useReadSecretMessage';
 export * from './useCanvasFormHandlers';
 export * from './useImageCache';
 export * from './useJoinRoom';
-export * from './useRoomHandlers';
