@@ -7,6 +7,7 @@ import { ChatMessage, ChatSender, ChatUser } from "src/models/chat";
 export interface UseChatBasicsResult {
     messages: Ref<ChatMessage[]>;
 
+    touch_messages: () => void;
     send_message: (data: ChatMessage) => void;
     append_message: (msg: ChatMessage) => void;
     get_message: (msg_id: string) => ChatMessage;
@@ -46,21 +47,27 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
 
     });
 
+    function with_defaults(msg: ChatMessage) {
+        return merge({ reactions: {} }, msg);
+    }
+
     function on_message_handler(raw_data: any, peer_id: string) {
         console.log('useChatBasics on_message', { raw_data })
         const data = raw_data;
-        messages.value = [...messages.value, data];
+        messages.value = [...messages.value, with_defaults(data)];
     }
 
     function send_message(data: ChatMessage) {
         console.log('before use chat basics sending', { ...data })
         const [send] = room_item.peer_handlers.get_sender_and_getter('message');
-        send(data);
+        const msg = with_defaults(data);
+        send(msg);
+        append_message(msg);
         console.log('after use chat basics sending', { ...data })
     }
 
     function append_message(msg: ChatMessage) {
-        messages.value = [...messages.value, msg];
+        messages.value = [...messages.value, with_defaults(msg)];
     }
 
     function get_message(msg_id: string): ChatMessage {
@@ -79,8 +86,14 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
         return msg;
     }
 
+    function touch_messages() {
+        messages.value = [...messages.value];
+    }
+
     return {
         messages,
+
+        touch_messages,
         send_message,
         append_message,
         get_message,

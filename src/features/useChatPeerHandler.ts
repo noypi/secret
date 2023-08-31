@@ -17,7 +17,7 @@ export interface UseChatPeerHandlerResult {
 
     // call internal only
     add_sender_and_getter: (name: string) => [ChatSender, ChatGetter, ChatProgress];
-    get_sender_and_getter: (name: string) => void;
+    get_sender_and_getter: (name: string) => [ChatSender, ChatGetter, ChatProgress];
 }
 
 export interface SendersAndGetters {

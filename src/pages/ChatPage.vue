@@ -37,6 +37,8 @@
                            :loading-rooms="false"
                            :load-first-room="false"
                            :show-add-room="false"
+                           @delete-message="on_delete_message"
+                           @send-message-reaction="on_send_message_reaction"
                            @toggle-rooms-list="on_toggle_rooms_list"
                            @send-message="send_message($event.detail[0])"
                            @fetch-messages="fetch_message($event.detail[0])">
@@ -60,7 +62,7 @@ import { get, merge, isEmpty } from 'lodash';
 import moment from 'moment';
 
 import { useChatStore } from 'src/stores/chat';
-import { ChatMessage, ChatRoom, SendMessageParam, ChatFile } from 'src/models/chat';
+import { ChatMessage, ChatRoom, SendMessageParam, ChatReactionEmitsData, ChatDeleteMessageEmitsData } from 'src/models/chat';
 import { useUserStore } from 'src/stores/user';
 
 const $user = useUserStore();
@@ -143,7 +145,7 @@ function send_message(params: SendMessageParam) {
         senderId: my_user_id.value,
         timestamp: '',
         timestamp_raw: Date.now(),
-        seen: true,
+        //seen: true,
         content,
     } as ChatMessage;
 
@@ -166,6 +168,24 @@ function send_message(params: SendMessageParam) {
     }
 
     console.log('chat page after sending', data);
+}
+
+function on_delete_message(evt) {
+    const { roomId, message } = <ChatDeleteMessageEmitsData>get(evt, 'detail.0');
+    console.log(evt, { roomId, message });
+}
+
+function on_send_message_reaction(evt) {
+    const { roomId, messageId, reaction, remove } = <ChatReactionEmitsData>get(evt, 'detail.0');
+    console.log(evt, { roomId, messageId, reaction, remove });
+    $chat.send_emoji(
+        roomId,
+        {
+            msg_id: messageId,
+            user_id: my_user_id.value,
+            ...reaction
+        }
+    );
 }
 
 function fetch_message({ room, options }) {
@@ -203,6 +223,7 @@ onMounted(() => {
     const id = 'test room';
     $chat.add_room({ id: id, password: 'nopass' });
     $chat.set_room_detail(id, {
+        roomId: id,
         roomName: 'my room',
         avatar: 'https://cdn.quasar.dev/img/parallax2.jpg',
         users: []

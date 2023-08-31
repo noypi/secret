@@ -1,7 +1,7 @@
 import { type ActionSender, type ActionReceiver, type ActionProgress } from "trystero";
 
-export type ChatSender = ActionSender<ChatMessage | Buffer>;
-export type ChatGetter = ActionReceiver<ChatMessage | Buffer>;
+export type ChatSender = ActionSender<any>;
+export type ChatGetter = ActionReceiver<any>;
 export type ChatProgress = ActionProgress;
 
 export type SendProgressCallback = (percent: number, peer_id: string) => void;
@@ -35,7 +35,29 @@ export interface ChatFile {
     blob?: Blob;
 }
 
+export interface ChatReactionEmitsData {
+    roomId: string;
+    messageId: string;
+    reaction: ChatReaction;
+    remove: boolean | undefined;
+}
+
+export interface ChatDeleteMessageEmitsData {
+    roomId: string;
+    message: ChatMessage;
+}
+
+
 export interface ChatReaction {
+    unicode: string;
+}
+
+export interface ChatReactionMsg extends ChatReaction {
+    msg_id: string;
+    user_id: string;
+}
+
+export interface ChatReactionMap {
     [emoji: string]: string[]; //example: 😁:['userid', 'userid']
 }
 
@@ -58,7 +80,7 @@ export interface ChatMessage {
     disableActions?: boolean;
     disableReactions?: boolean;
     files?: ChatFile[];
-    reactions?: ChatReaction[];
+    reactions: ChatReactionMap;
     replyMessage?: ChatMessage;
 }
 

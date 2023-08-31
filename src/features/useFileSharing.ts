@@ -23,18 +23,20 @@ export interface UseFileSharingResult {
 
 export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): UseFileSharingResult {
 
+    const {
+        peer_handlers,
+    } = room_item;
+
     watchEffect(() => {
         const room = toValue(room_item.room);
         if (isEmpty(room)) {
             return;
         }
 
-        const peer_handlers = room_item.peer_handlers;
-
         const [send_file, on_file, on_progress] =
             peer_handlers.add_sender_and_getter('file');
 
-        on_file((data: ChatMessage | Buffer | Blob, peer_id: string, metadata?: any) => {
+        on_file((data, peer_id, metadata: any) => {
 
             console.log('on_file', { data, metadata });
 
@@ -74,7 +76,7 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
 
     function send_msg_file(msg_id: string, file: ChatFile) {
         console.log('send_msg_file', { msg_id, file });
-        const [send] = room_item.peer_handlers.get_sender_and_getter('file');
+        const [send] = peer_handlers.get_sender_and_getter('file');
         send(file.blob, null, {
             msg_id,
             id: nanoid(),

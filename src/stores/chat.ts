@@ -5,15 +5,16 @@ import { merge, isEmpty } from 'lodash';
 
 import { useJoinRoom } from 'src/features';
 import { Peers, UseChatPeerHandlerResult, useChatPeerHandler } from 'src/features/useChatPeerHandler';
-import { ChatFile, ChatMessage, ChatRoomDetail, ChatUser } from 'src/models/chat';
+import { ChatFile, ChatMessage, ChatReaction, ChatReactionMsg, ChatRoom, ChatRoomDetail, ChatUser } from 'src/models/chat';
 import { UseChatBasicsResult, useChatBasics } from 'src/features/useChatBasics';
 import { hash256 } from 'src/lib/crypto';
 import { LocalStorage } from 'quasar';
 import { UseFileSharingResult, useFileSharing } from 'src/features/useFileSharing';
+import { UseEmojiResult, useEmoji } from 'src/features/useEmoji';
 
 export interface RoomItem {
     room: Ref<Room>
-    detail?: ChatRoomDetail
+    detail?: ChatRoom
     peer_handlers: UseChatPeerHandlerResult,
     get_peer: (id: string) => ChatUser,
     peers: Ref<Peers>,
@@ -35,6 +36,7 @@ export interface Rooms {
 
 export type ChatBasics = UseChatBasicsResult;
 export type ChatSharedFiles = UseFileSharingResult;
+export type ChatRoomEmojis = UseEmojiResult;
 
 export interface RoomMessages {
     [room_id: string]: ChatBasics
@@ -44,14 +46,19 @@ export interface RoomSharedFiles {
     [room_id: string]: ChatSharedFiles;
 }
 
+export interface RoomEmojis {
+    [room_id: string]: ChatRoomEmojis;
+}
+
 const MY_DETAIL_KEY = '--cu';
 
 export const useChatStore = defineStore('chat', () => {
 
     const my_detail = ref(LocalStorage.getItem(MY_DETAIL_KEY) ?? {}) as Ref<ChatUser>;
     const rooms = ref({}) as Ref<Rooms>;
-    const room_messages = ref({}) as Ref<RoomMessages>;
-    const shared_files = ref({}) as Ref<RoomSharedFiles>;
+    const feat_messages = ref({}) as Ref<RoomMessages>;
+    const feat_file_sharing = ref({}) as Ref<RoomSharedFiles>;
+    const feat_emojis = ref({}) as Ref<RoomEmojis>;
 
     function set_my_detail(detail: ChatUser) {
         my_detail.value = detail;
@@ -78,10 +85,13 @@ export const useChatStore = defineStore('chat', () => {
 
         // protocol
         const chat_basics_result = useChatBasics(room_item, my_detail);
-        room_messages.value = merge(room_messages.value, { [id]: chat_basics_result });
+        feat_messages.value = merge(feat_messages.value, { [id]: chat_basics_result });
 
         const file_sharing_result = useFileSharing(room_item, chat_basics_result);
-        shared_files.value = merge(shared_files.value, { [id]: file_sharing_result });
+        feat_file_sharing.value = merge(feat_file_sharing.value, { [id]: file_sharing_result });
+
+        const emojis_result = useEmoji(room_item, chat_basics_result);
+        feat_emojis.value = merge(feat_emojis.value, { [id]: emojis_result });
 
         watchEffect(() => {
             const me = toValue(my_detail);
@@ -90,11 +100,15 @@ export const useChatStore = defineStore('chat', () => {
     }
 
     function get_room_messages(room_id: string): ChatBasics {
-        return room_messages.value[room_id];
+        return feat_messages.value[room_id];
     }
 
     function get_room_shared_files(room_id: string): ChatSharedFiles {
-        return shared_files.value[room_id];
+        return feat_file_sharing.value[room_id];
+    }
+
+    function get_room_emojis(room_id: string): ChatRoomEmojis {
+        return feat_emojis.value[room_id];
     }
 
     function send_message(room_id: string, data: ChatMessage) {
@@ -104,15 +118,19 @@ export const useChatStore = defineStore('chat', () => {
     }
 
     function send_file(room_id: string, msg_id: string, file: ChatFile) {
-        const shared_files = get_room_shared_files(room_id);
-        shared_files.send_msg_file(msg_id, file);
+        const feat_file_sharing = get_room_shared_files(room_id);
+        feat_file_sharing.send_msg_file(msg_id, file);
+    }
+
+    function send_emoji(room_id: string, data: ChatReactionMsg) {
+        get_room_emojis(room_id).send_emoji(data);
     }
 
     function get_room_item(id: string): RoomItem {
         return rooms.value[id];
     }
 
-    function set_room_detail(room_id: string, detail: ChatRoomDetail) {
+    function set_room_detail(room_id: string, detail: ChatRoom) {
         const new_room_item = merge(rooms.value[room_id], { detail })
         rooms.value = merge(rooms.value, { [room_id]: new_room_item });
     }
@@ -124,11 +142,12 @@ export const useChatStore = defineStore('chat', () => {
     return {
         my_detail,
         rooms,
-        messages: room_messages,
-        shared_files,
+        messages: feat_messages,
+        shared_files: feat_file_sharing,
 
         send_file,
         send_message,
+        send_emoji,
         set_my_detail,
         get_room_item,
         add_room,
