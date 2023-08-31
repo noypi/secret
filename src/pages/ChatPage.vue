@@ -54,13 +54,13 @@
 
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
-import { computed, onMounted, ref, toValue, watch } from 'vue';
+import { ComputedRef, Ref, computed, onMounted, ref, toValue, watch } from 'vue';
 import { nanoid } from 'nanoid';
-import { get, flatten, isEmpty } from 'lodash';
+import { get, merge, isEmpty } from 'lodash';
 import moment from 'moment';
 
 import { useChatStore } from 'src/stores/chat';
-import { ChatMessage, SendMessageParam } from 'src/models/chat';
+import { ChatMessage, ChatRoom, SendMessageParam, ChatFile } from 'src/models/chat';
 import { useUserStore } from 'src/stores/user';
 
 const $user = useUserStore();
@@ -85,29 +85,30 @@ const rooms = computed(() => (
         }))
 ))
 
+const current_room = ref() as Ref<ChatRoom>;
 
-const messages = computed(() => {
-    return (
-        flatten(
-            Object.values(toValue($chat.messages))
-                .map(chat_basics => toValue(chat_basics.messages))
-        )
-            .map((msg: ChatMessage) => format_timestamp(msg))
+const messages: ComputedRef<ChatMessage[]> = computed(() => {
+    console.log('message computing')
+    const room_id = toValue(current_room)?.roomId;
+    const room_messages = $chat.get_room_messages(room_id);
+    const res = (
+        //toValue(toValue($chat.messages)[toValue(current_room)?.roomId]?.messages) ?? []
+        toValue(room_messages?.messages ?? [])
+            .map((msg: ChatMessage) => format_msg({ ...msg }))
+
     )
+    console.log({ res })
+    return res;
 });
 
-function format_timestamp(msg: ChatMessage) {
-    console.log({ msg })
+function format_msg(msg: ChatMessage) {
+    const room = toValue(current_room);
+
     msg.timestamp = moment.duration(Date.now() - msg.timestamp_raw).humanize();
+    console.log('foramtted msg', msg)
+
     return msg;
 }
-
-watch(
-    messages,
-    val => {
-        console.log('updates on messages =>', toValue(messages))
-    }
-)
 
 function on_avatar_file(file: File) {
     my_avatar_data_url.value = '';
@@ -135,21 +136,43 @@ function send_message(params: SendMessageParam) {
         roomId
     } = params;
 
+    console.log('send_mssage', { content, roomId })
+
     const data = {
         _id: nanoid(),
         senderId: my_user_id.value,
         timestamp: '',
         timestamp_raw: Date.now(),
         seen: true,
-        content
-    };
-    $chat.send_message(roomId, data);
+        content,
+    } as ChatMessage;
+
+    console.log('chat page sending', { ...data });
+    $chat.send_message(roomId, { ...data });
+
+    for (const file of params.files ?? []) {
+        const meta = {
+            id: nanoid(),
+            type: file.type,
+            name: file.name,
+            size: file.size,
+            url: '',
+        };
+
+        $chat.send_file(roomId, data._id, {
+            ...meta,
+            blob: <Blob>file.blob
+        });
+    }
+
+    console.log('chat page after sending', data);
 }
 
 function fetch_message({ room, options }) {
+    current_room.value = room;
+
     // room is being opened
     $user.set_show_header(false);
-    $chat.touch_room(room.roomId);
     console.log('<warn>fetching messages...', { room });
 
     console.log({ av: adv_chat.value })

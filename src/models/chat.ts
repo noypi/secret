@@ -1,8 +1,10 @@
 import { type ActionSender, type ActionReceiver, type ActionProgress } from "trystero";
 
-export type ChatSender = ActionSender<ChatMessage>;
-export type ChatGetter = ActionReceiver<ChatMessage>;
+export type ChatSender = ActionSender<ChatMessage | Buffer>;
+export type ChatGetter = ActionReceiver<ChatMessage | Buffer>;
 export type ChatProgress = ActionProgress;
+
+export type SendProgressCallback = (percent: number, peer_id: string) => void;
 
 export interface ChatUser {
     _id: string;
@@ -21,14 +23,16 @@ export interface ChatRoom extends ChatRoomDetail {
 }
 
 export interface ChatFile {
+    id: string;
     name: string;  //'My File',
     size: number;  //67351,
     type: string;  //'png',
-    audio: boolean;  //true,
-    duration: number; //14.4,
-    url: string; //'https://firebasestorage.googleapis.com/...',
-    preview: string; //'data:image/png;base64,iVBORw0KGgoAA...',
-    progress: number; //88
+    audio?: boolean;  //true,
+    duration?: number; //14.4,
+    url?: string; //'https://firebasestorage.googleapis.com/...',
+    preview?: string; //'data:image/png;base64,iVBORw0KGgoAA...',
+    progress?: number; //88
+    blob?: Blob;
 }
 
 export interface ChatReaction {
@@ -64,7 +68,7 @@ export interface ChatMessages {
 
 export interface SendMessageParam {
     content: string;
-    files: ChatFile;
+    files: ChatFile[];
     replyMessage: ChatMessage;
     roomId: string;
     usersTag: any;
