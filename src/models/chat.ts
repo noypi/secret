@@ -10,6 +10,7 @@ export interface ChatUser {
     _id: string;
     username: string;
     avatar: string;
+    leaved?: boolean;
 }
 
 export interface ChatRoomDetail {
@@ -42,6 +43,11 @@ export interface ChatReactionEmitsData {
     remove: boolean | undefined;
 }
 
+export interface ChatActionEmitsData {
+    roomId: string;
+    action: string;
+}
+
 export interface ChatDeleteMessageEmitsData {
     roomId: string;
     message: ChatMessage;
@@ -63,7 +69,7 @@ export interface ChatReactionMap {
 export interface ChatMessage {
     _id: string,
     content: string;
-    senderId: string; // user id
+    senderId?: string; // user id
     timestamp?: string; // example 'December 11, 2019 at 4:00:00 PM'
     timestamp_raw: number,
     seen?: boolean; // if seen or not
@@ -79,7 +85,7 @@ export interface ChatMessage {
     disableActions?: boolean;
     disableReactions?: boolean;
     files?: ChatFile[];
-    reactions: ChatReactionMap;
+    reactions?: ChatReactionMap;
     replyMessage?: ChatMessage;
 }
 

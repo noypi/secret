@@ -41,6 +41,12 @@
                                     @click="is_pwd = !is_pwd" />
                         </template>
                     </q-input>
+                    <q-btn class="q-mt-md"
+                           color="primary"
+                           :href="`https://drive.google.com/uc?id=${props.fileId}&export=download`"
+                           target="_blank"
+                           :icon="matSave"
+                           label="Save" />
                 </div>
                 <div v-if="!isEmpty(secret_message) && !reveal_photo"
                      class="q-ml-lg full-width">

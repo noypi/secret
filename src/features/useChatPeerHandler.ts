@@ -1,7 +1,7 @@
 import { Ref, ref, toValue, watchEffect } from 'vue';
 import { merge, has, isEmpty } from 'lodash';
 import { ChatGetter, ChatProgress, ChatSender, ChatUser } from 'src/models/chat';
-import { RoomItem } from 'src/stores/chat';
+import { ChatBasics, RoomItem } from 'src/stores/chat';
 import { Room } from 'trystero';
 
 export interface Peers {
@@ -40,17 +40,18 @@ export function useChatPeerHandler(roomref: Ref<Room>) {
     })
 
     function get_peer(peer_id: string): ChatUser {
+        console.log('peer_handlers peers=>', peers.value, { peer_id })
         return peers.value[peer_id];
     }
 
     function add_peer(peer_id: string) {
-        peers.value = merge(peers.value, { [peer_id]: {} });
+        peers.value = merge(peers.value, { [peer_id]: { leaved: false } });
     }
 
     function remove_peer(peer_id: string) {
-        const old = <Peers>toValue(peers);
-        delete old[peer_id];
-        peers.value = merge(old);
+        //const old = <Peers>toValue(peers);
+        //delete old[peer_id];
+        peers.value[peer_id].leaved = true;
     }
 
     function set_detail(detail: ChatUser) {

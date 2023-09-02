@@ -34,20 +34,29 @@
                            :loading-rooms="false"
                            :load-first-room="false"
                            :show-add-room="true"
+                           :room-actions="JSON.stringify(room_actions)"
+                           :menu-actions="JSON.stringify(menu_actions)"
+                           :message-actions="JSON.stringify(message_actions)"
+                           @menu-action-handler="on_menu_action"
+                           @room-action-handler="on_room_action"
                            @add-room="on_add_room"
                            @delete-message="on_delete_message"
                            @send-message-reaction="on_send_message_reaction"
                            @toggle-rooms-list="on_toggle_rooms_list"
                            @send-message="send_message($event.detail[0])"
+                           @open-file="on_open_file"
                            @fetch-messages="fetch_message($event.detail[0])">
-            <template v-slot:room-header="">
+            <div slot="room-header2">
                 <div class="text-h2">
-                    welcome
-                </div>>
-            </template>
-            <template v-slot:messages-empty="">
-                affdfaf
-            </template>
+                    welcome po!
+                </div>
+            </div>
+            <div slot="room-options2">
+                <q-btn flat
+                       icon="share"
+                       @onclick="on_share" />
+            </div>
+            <div slot="before-footer" />
         </vue-advanced-chat>
     </div>
 </template>
@@ -61,7 +70,7 @@ import { get, merge, isEmpty } from 'lodash';
 import moment from 'moment';
 
 import { useChatStore } from 'src/stores/chat';
-import { ChatUser, ChatMessage, ChatRoom, SendMessageParam, ChatReactionEmitsData, ChatDeleteMessageEmitsData } from 'src/models/chat';
+import { ChatUser, ChatMessage, ChatRoom, SendMessageParam, ChatActionEmitsData, ChatReactionEmitsData, ChatDeleteMessageEmitsData } from 'src/models/chat';
 import { useUserStore } from 'src/stores/user';
 
 const $router = useRouter();
@@ -71,8 +80,19 @@ const $q = useQuasar();
 
 const adv_chat = ref();
 const my_user_id = computed(() => toValue($chat.my_detail)?._id ?? '');
-const my_user_name = ref('');
+const my_user_name = ref(toValue($chat.my_detail)?.username ?? '');
 const my_avatar_data_url = ref('');
+const room_actions = ref([
+    { name: 'share', title: 'Share' },
+    { name: 'leave', title: 'Leave Room' },
+]);
+const menu_actions = ref([
+    { name: 'change_profile', title: 'Change Profile' },
+    { name: 'leave', title: 'Leave Room' }
+]);
+const message_actions = ref([
+    { name: 'reply', title: 'Reply' },
+]);
 
 toValue($chat.my_detail)?.avatar
     && fetch(toValue($chat.my_detail)?.avatar)
@@ -83,14 +103,16 @@ toValue($chat.my_detail)?.avatar
 const my_avatar_file = ref(null);
 const img_avatar_preview = ref(null);
 
-const show_chat_user_form = computed(() => isEmpty(toValue($chat.my_detail)?._id));
+const change_profile = ref(false);
+const show_chat_user_form = computed(() => isEmpty(toValue($chat.my_detail)?._id) || toValue(change_profile));
 
 const rooms = computed(() => (
     Object.keys(toValue($chat.rooms))
         .map(room_id => ({
             roomId: room_id,
-            ...(toValue($chat.rooms)[room_id]?.detail ?? {}),
+            ...format_room((toValue($chat.rooms)[room_id]?.detail ?? {})),
             users: Object.values(toValue($chat.get_room_item(room_id).peers))
+                .filter(user => !user.leaved)
                 .map(user => format_user({ ...user }))
         }))
 ))
@@ -110,6 +132,10 @@ const messages: ComputedRef<ChatMessage[]> = computed(() => {
     return res;
 });
 
+function format_room(room: ChatRoom) {
+    return room;
+}
+
 function format_user(user: ChatUser) {
     //console.log('foramat -user', user)
 
@@ -128,7 +154,7 @@ function format_msg(msg: ChatMessage) {
     const peer = my_user_id.value === msg.senderId
         ? { avatar: my_avatar_data_url.value }
         : room_item.get_peer(msg.senderId);
-    msg.avatar = peer?.avatar;
+    msg.avatar = peer?.avatar ?? '';
 
     return msg;
 }
@@ -145,6 +171,7 @@ function on_avatar_file(file: File) {
 }
 
 function on_my_detail() {
+    console.log('my detail', $chat.my_detail)
     $chat.set_my_detail({
         _id: nanoid(),
         username: my_user_name.value,
@@ -195,9 +222,30 @@ function on_add_room() {
     $router.push('/');
 }
 
+function on_menu_action(evt) {
+    const { roomId, action } = <ChatActionEmitsData>get(evt, 'detail.0');
+    console.log(evt, { roomId, action });
+
+    ({
+        'change_profile': () => change_profile.value = true,
+        'leave': () => $chat.leave(roomId),
+    })[action];
+}
+
+function on_room_action(evt) {
+    const { roomId, action } = <ChatActionEmitsData>get(evt, 'detail.0');
+    console.log(evt, { roomId, action });
+}
+
+
 function on_delete_message(evt) {
     const { roomId, message } = <ChatDeleteMessageEmitsData>get(evt, 'detail.0');
     //console.log(evt, { roomId, message });
+}
+
+function on_open_file(evt) {
+    const { file, action } = get(evt, 'detail.0');
+    console.log(evt, { file, action });
 }
 
 function on_send_message_reaction(evt) {
@@ -230,6 +278,14 @@ function on_toggle_rooms_list(evt) {
     $user.set_show_header(is_open);
 }
 
+async function on_share() {
+    navigator.clipboard.writeText('');
+    navigator.share({
+        title: '',
+        url: `https://secret.migraso.org/chat/${share.file_id}`
+    });
+}
+
 watch(
     rooms,
     val => {
@@ -238,10 +294,6 @@ watch(
 )
 
 onMounted(() => {
-    if (isEmpty($chat.my_detail.value)) {
-        show_chat_user_form.value = true;
-    }
-
     const is_supported_browser = $q.platform.is.chrome
         || $q.platform.is.firefox
         || $q.platform.is.edgeChromium;

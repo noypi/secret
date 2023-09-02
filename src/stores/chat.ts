@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { Ref, ref, toValue, watchEffect } from 'vue';
+import { Ref, computed, ref, toValue, watchEffect } from 'vue';
 import { type Room } from 'trystero';
 import { merge, isEmpty } from 'lodash';
 
@@ -63,13 +63,14 @@ export const useChatStore = defineStore('chat', () => {
     const feat_emojis = ref({}) as Ref<RoomEmojis>;
 
     function set_my_detail(detail: ChatUser) {
+        console.log('detail', detail)
         my_detail.value = detail;
         LocalStorage.set(MY_DETAIL_KEY, detail);
     }
 
     async function add_room({ id, password }: AddRoomParams) {
         const room_hash = await hash256(id + password);
-        const { room, join } = useJoinRoom(room_hash);
+        const { room, join } = useJoinRoom(room_hash, computed(() => toValue(my_detail)?._id));
         const peer_handlers = useChatPeerHandler(room);
         const secret = {
             password

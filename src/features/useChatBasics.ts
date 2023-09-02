@@ -1,6 +1,7 @@
 import { Ref, ref, toValue, watch, watchEffect } from "vue";
 import { RoomItem } from "src/stores/chat";
-import { values, keyBy, merge, isEmpty, indexOf, find } from 'lodash';
+import { chain, values, keyBy, merge, isEmpty, indexOf, find } from 'lodash';
+import { nanoid } from 'nanoid';
 import { useChatPeerHandler } from "./useChatPeerHandler";
 import { ChatMessage, ChatSender, ChatUser } from "src/models/chat";
 
@@ -35,13 +36,40 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
         room.onPeerJoin((peer_id: string) => {
             const data = { ...me };
             send_info(data);
+
+            const my_messages = messages.value.filter(
+                msg =>
+                    msg.senderId === toValue(my_detail)._id
+                    || msg.senderId === peer_id
+            );
+            for (const msg of my_messages) {
+                send_message(msg, [peer_id]);
+            }
         });
+
+        room.onPeerLeave((peer_id: string) => {
+            const peer = room_item.get_peer(peer_id);
+            console.log('chat basics on leave', { peer, peer_id })
+            append_message({
+                _id: nanoid(),
+                timestamp_raw: +(new Date()),
+                system: true,
+                content: `${peer?.username} has leaved the room.`
+            });
+        })
 
         get_info(async (data: ChatUser, peer_id: string) => {
             data.avatar = await fetch(data.avatar)
                 .then(res => res.blob())
                 .then(blob => URL.createObjectURL(blob));
             room_item.set_peer_detail(data);
+
+            append_message({
+                _id: nanoid(),
+                timestamp_raw: +(new Date()),
+                system: true,
+                content: `${data.username} has joined the room.`
+            });
         })
 
     });
@@ -53,7 +81,8 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
     function on_message_handler(raw_data: any, peer_id: string) {
         //console.log('useChatBasics on_message', { raw_data })
         const data = raw_data;
-        messages.value = [...messages.value, with_defaults(data)];
+        messages.value = [...messages.value, with_defaults(data)]
+            ;
     }
 
     function send_message(data: ChatMessage) {
@@ -66,7 +95,10 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
     }
 
     function append_message(msg: ChatMessage) {
-        messages.value = [...messages.value, with_defaults(msg)];
+        messages.value = chain([...messages.value, with_defaults(msg)])
+            .sortBy('timestamp_raw')
+            .uniqBy('_id')
+            .value();
     }
 
     function get_message(msg_id: string): ChatMessage {
