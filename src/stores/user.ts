@@ -14,6 +14,10 @@ export const useUserStore = defineStore('user', {
         pwa_display_mode: '',
         pwa_choice: '',
         show_header: true,
+
+        show_alert: false,
+        alert_header: '',
+        alert_content: '',
     }),
 
     getters: {
@@ -31,6 +35,12 @@ export const useUserStore = defineStore('user', {
     },
 
     actions: {
+
+        set_alert({ header, content }) {
+            this.alert_header = header;
+            this.alert_content = content;
+            this.show_alert = true;
+        },
 
         set_show_header(b: boolean) {
             this.show_header = b;

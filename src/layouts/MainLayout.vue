@@ -100,6 +100,25 @@
             <router-view />
         </q-page-container>
 
+        <q-dialog v-model="$user.show_alert">
+            <q-card class="alert">
+                <q-card-section>
+                    <div class="text-h6">{{ $user.alert_header }}</div>
+                </q-card-section>
+
+                <q-card-section class="q-pt-none">
+                    {{ $user.alert_content }}
+                </q-card-section>
+
+                <q-card-actions align="right">
+                    <q-btn flat
+                           label="OK"
+                           color="primary"
+                           v-close-popup />
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+
     </q-layout>
 </template>
 
@@ -211,3 +230,8 @@ onMounted(async () => {
     }
 })
 </script>
+
+<style scoped lang="sass">
+.alert
+    min-width: 300px
+</style>

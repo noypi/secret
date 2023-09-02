@@ -241,5 +241,16 @@ onMounted(() => {
     if (isEmpty($chat.my_detail.value)) {
         show_chat_user_form.value = true;
     }
+
+    const is_supported_browser = $q.platform.is.chrome
+        || $q.platform.is.firefox
+        || $q.platform.is.edgeChromium;
+    if (!is_supported_browser) {
+        $user.set_alert({
+            header: 'Unsupported Browser Detected',
+            content: 'Open link using Google Chrome, or Firefox'
+        });
+    }
+
 });
 </script>
