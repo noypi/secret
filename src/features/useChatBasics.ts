@@ -3,7 +3,7 @@ import { RoomItem } from "src/stores/chat";
 import { chain, values, keyBy, merge, isEmpty, indexOf, find } from 'lodash';
 import { nanoid } from 'nanoid';
 import { useChatPeerHandler } from "./useChatPeerHandler";
-import { ChatMessage, ChatSender, ChatUser } from "src/models/chat";
+import { ChatFile, ChatMessage, ChatSender, ChatUser } from "src/models/chat";
 
 export interface UseChatBasicsResult {
     messages: Ref<ChatMessage[]>;
@@ -43,7 +43,9 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
                     || msg.senderId === peer_id
             );
             for (const msg of my_messages.splice(0, 100)) {
-                send_message(msg, [peer_id]);
+                const to_send = { ...msg };
+                to_send.files = to_send.files?.map(file => ({ ...file, progress: 0, url: '' }));
+                send_message(to_send, [peer_id]);
             }
         });
 
@@ -88,7 +90,8 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
         //console.log('before use chat basics sending', { ...data })
         const [send] = room_item.peer_handlers.get_sender_and_getter('message');
         const msg = with_defaults(data);
-        send(msg);
+        const files = msg?.files?.map((file: ChatFile) => ({ ...file, progress: 0, url: '' }));
+        send({ ...msg, files });
         append_message(msg);
         //console.log('after use chat basics sending', { ...data })
     }
@@ -110,9 +113,11 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
 
     function update_message_file(msg_id: string, file_id: string, merge_obj: any) {
         const msg = get_message(msg_id);
-        msg.files = values(
-            merge(keyBy(msg.files, 'id'), { [file_id]: merge_obj })
-        );
+        const files_map = merge(keyBy(msg.files, 'id'), { [file_id]: merge_obj });
+        // clone file object, to ensure state is updated
+        files_map[file_id] = { ...files_map[file_id] };
+        msg.files = values(files_map);
+        touch_messages();
         return msg;
     }
 

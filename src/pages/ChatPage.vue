@@ -195,10 +195,7 @@ function send_message(params: SendMessageParam) {
         content,
     } as ChatMessage;
 
-    $chat.send_message(roomId, { ...data });
-    const chat_basics = $chat.get_room_messages(roomId);
-    const msg = chat_basics.get_message(msg_id);
-
+    const files = [];
     for (const file of params.files ?? []) {
         const meta = {
             id: nanoid(),
@@ -208,14 +205,11 @@ function send_message(params: SendMessageParam) {
             url: '',
         };
 
-        $chat.send_file(roomId, data._id, {
-            ...meta,
-            blob: <Blob>file.blob
-        });
-
-        msg.files = (msg.files ?? []);
-        msg.files?.push(merge(meta, { url: URL.createObjectURL(<Blob>file.blob), progress: 100 }));
+        files.push(merge(meta, { url: URL.createObjectURL(<Blob>file.blob), progress: 100 }));
     }
+
+    data.files = files;
+    $chat.send_message(roomId, { ...data });
 }
 
 function on_add_room() {
@@ -226,10 +220,12 @@ function on_menu_action(evt) {
     const { roomId, action } = <ChatActionEmitsData>get(evt, 'detail.0');
     console.log(evt, { roomId, action });
 
-    ({
+    const actions = {
         'change_profile': () => change_profile.value = true,
         'leave': () => $chat.leave(roomId),
-    })[action];
+    };
+
+    actions[action]();
 }
 
 function on_room_action(evt) {
@@ -243,9 +239,20 @@ function on_delete_message(evt) {
     //console.log(evt, { roomId, message });
 }
 
-function on_open_file(evt) {
-    const { file, action } = get(evt, 'detail.0');
-    console.log(evt, { file, action });
+async function on_open_file(evt) {
+    const { message, file } = get(evt, 'detail.0');
+
+    const room_item = $chat.get_room_item(current_room.value.roomId);
+    const [send_request_file] = room_item.peer_handlers.get_sender_and_getter('request_file');
+
+    const actions = {
+        ['retrieve']: () => {
+            if (my_user_id.value !== message.senderId) {
+                return send_request_file({ msg_id: message._id, file_id: file.file.id })
+            }
+        }
+    };
+    await actions[file.action]();
 }
 
 function on_send_message_reaction(evt) {

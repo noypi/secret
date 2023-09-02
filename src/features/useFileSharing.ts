@@ -17,7 +17,6 @@ export interface SharedFiles {
 }
 
 export interface UseFileSharingResult {
-    send_msg_file: (msg_id: string, file: ChatFile) => void;
 }
 
 
@@ -36,9 +35,26 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
         const [send_file, on_file, on_progress] =
             peer_handlers.add_sender_and_getter('file');
 
+        const [send_request, on_request] =
+            peer_handlers.add_sender_and_getter('request_file');
+
+        on_request(async (data: any, peer_id: string) => {
+            console.log('on request', { data })
+            const msg = chat_basics.get_message(data.msg_id);
+            const file = <ChatFile>msg?.files?.find(file => file.id === data.file_id);
+            const blob = await fetch(<string>file.url)
+                .then(res => res.blob());
+            await send_file(blob, [peer_id], {
+                msg_id: msg._id,
+                id: file.id,
+                ...pick(file, ['name', 'size', 'type']),
+                url: ''
+            });
+        })
+
         on_file((data, peer_id, metadata: any) => {
 
-            //console.log('on_file', { data, metadata });
+            console.log('on_file', { data, metadata });
 
             const blob = new Blob([data as Buffer]);
             chat_basics.update_message_file(
@@ -51,7 +67,6 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
                     blob,
                     url: URL.createObjectURL(blob)
                 }
-
             )
         });
 
@@ -80,19 +95,5 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
 
     });
 
-    function send_msg_file(msg_id: string, file: ChatFile) {
-        //console.log('send_msg_file', { msg_id, file });
-        const [send, on_file, on_progress] = peer_handlers.get_sender_and_getter('file');
-        const file_id = nanoid();
-        send(file.blob, null, {
-            msg_id,
-            id: file_id,
-            ...pick(file, ['name', 'size', 'type', 'url'])
-        });
-    }
-
-
-    return {
-        send_msg_file,
-    };
+    return {};
 }

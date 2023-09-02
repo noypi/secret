@@ -123,11 +123,6 @@ export const useChatStore = defineStore('chat', () => {
         chat_basics.send_message(data);
     }
 
-    function send_file(room_id: string, msg_id: string, file: ChatFile) {
-        const feat_file_sharing = get_room_shared_files(room_id);
-        feat_file_sharing.send_msg_file(msg_id, file);
-    }
-
     function send_emoji(room_id: string, data: ChatReactionMsg) {
         get_room_emojis(room_id).send_emoji(data);
     }
@@ -156,7 +151,6 @@ export const useChatStore = defineStore('chat', () => {
         messages: feat_messages,
         shared_files: feat_file_sharing,
 
-        send_file,
         send_message,
         send_emoji,
         set_my_detail,
