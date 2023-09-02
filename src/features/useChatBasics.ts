@@ -42,7 +42,7 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
                     msg.senderId === toValue(my_detail)._id
                     || msg.senderId === peer_id
             );
-            for (const msg of my_messages) {
+            for (const msg of my_messages.splice(0, 100)) {
                 send_message(msg, [peer_id]);
             }
         });
@@ -81,8 +81,7 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
     function on_message_handler(raw_data: any, peer_id: string) {
         //console.log('useChatBasics on_message', { raw_data })
         const data = raw_data;
-        messages.value = [...messages.value, with_defaults(data)]
-            ;
+        messages.value = [...messages.value, with_defaults(data)];
     }
 
     function send_message(data: ChatMessage) {
