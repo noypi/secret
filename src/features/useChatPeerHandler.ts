@@ -40,7 +40,6 @@ export function useChatPeerHandler(roomref: Ref<Room>) {
     })
 
     function get_peer(peer_id: string): ChatUser {
-        console.log('peer_handlers peers=>', peers.value, { peer_id })
         return peers.value[peer_id];
     }
 

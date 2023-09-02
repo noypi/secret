@@ -63,7 +63,7 @@ export const useChatStore = defineStore('chat', () => {
     const feat_emojis = ref({}) as Ref<RoomEmojis>;
 
     function set_my_detail(detail: ChatUser) {
-        console.log('detail', detail)
+        //console.log('detail', detail)
         my_detail.value = detail;
         LocalStorage.set(MY_DETAIL_KEY, detail);
     }

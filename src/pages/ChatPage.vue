@@ -54,7 +54,7 @@
             <div slot="room-options2">
                 <q-btn flat
                        icon="share"
-                       @onclick="on_share" />
+                       @click="on_share" />
             </div>
             <div slot="before-footer" />
         </vue-advanced-chat>
@@ -128,7 +128,7 @@ const messages: ComputedRef<ChatMessage[]> = computed(() => {
             .map((msg: ChatMessage) => format_msg({ ...msg }))
 
     )
-    console.log('messages', { res })
+    //console.log('messages', { res })
     return res;
 });
 
@@ -171,7 +171,7 @@ function on_avatar_file(file: File) {
 }
 
 function on_my_detail() {
-    console.log('my detail', $chat.my_detail)
+    //console.log('my detail', $chat.my_detail)
     $chat.set_my_detail({
         _id: nanoid(),
         username: my_user_name.value,
@@ -236,7 +236,7 @@ function on_room_action(evt) {
 
 function on_delete_message(evt) {
     const { roomId, message } = <ChatDeleteMessageEmitsData>get(evt, 'detail.0');
-    //console.log(evt, { roomId, message });
+    console.log(evt, { roomId, message });
 }
 
 async function on_open_file(evt) {
@@ -286,11 +286,13 @@ function on_toggle_rooms_list(evt) {
 }
 
 async function on_share() {
+    console.log('on_share')
     navigator.clipboard.writeText('');
-    navigator.share({
-        title: '',
-        url: `https://secret.migraso.org/chat/${share.file_id}`
-    });
+    alert('under construction')
+    // navigator.share({
+    //     title: '',
+    //     url: `https://secret.migraso.org/chat/ch${share.file_id}`
+    // });
 }
 
 watch(

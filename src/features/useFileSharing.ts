@@ -39,7 +39,7 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
             peer_handlers.add_sender_and_getter('request_file');
 
         on_request(async (data: any, peer_id: string) => {
-            console.log('on request', { data })
+            //console.log('on request', { data })
             const msg = chat_basics.get_message(data.msg_id);
             const file = <ChatFile>msg?.files?.find(file => file.id === data.file_id);
             const blob = await fetch(<string>file.url)
@@ -53,9 +53,7 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
         })
 
         on_file((data, peer_id, metadata: any) => {
-
-            console.log('on_file', { data, metadata });
-
+            //console.log('on_file', { data, metadata });
             const blob = new Blob([data as Buffer]);
             chat_basics.update_message_file(
                 metadata.msg_id,
