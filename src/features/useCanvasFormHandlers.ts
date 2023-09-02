@@ -21,13 +21,10 @@ export function useCanvasFormHandlers() {
     }
 
     async function on_share(share: ShareEventParams) {
-        const params = !isEmpty(share.filename)
-            ? `?title=${share.filename.replace(/.png$/, '')}`
-            : '';
         navigator.clipboard.writeText('');
         navigator.share({
             title: '',
-            url: `https://secret.migraso.org/v/go${share.file_id}` + params
+            url: `https://secret.migraso.org/v/go${share.file_id}`
         });
     }
 

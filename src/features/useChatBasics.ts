@@ -26,8 +26,6 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
             return;
         }
 
-        console.log('initializing chat basics');
-
         const [send_message, on_message] = room_item.peer_handlers.add_sender_and_getter('message');
         on_message(on_message_handler);
 
@@ -36,12 +34,13 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
 
         room.onPeerJoin((peer_id: string) => {
             const data = { ...me };
-            console.log('on peer join', data);
             send_info(data);
         });
 
-        get_info((data: any, peer_id: string) => {
-            console.log('get_info', { data })
+        get_info(async (data: ChatUser, peer_id: string) => {
+            data.avatar = await fetch(data.avatar)
+                .then(res => res.blob())
+                .then(blob => URL.createObjectURL(blob));
             room_item.set_peer_detail(data);
         })
 
@@ -52,18 +51,18 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
     }
 
     function on_message_handler(raw_data: any, peer_id: string) {
-        console.log('useChatBasics on_message', { raw_data })
+        //console.log('useChatBasics on_message', { raw_data })
         const data = raw_data;
         messages.value = [...messages.value, with_defaults(data)];
     }
 
     function send_message(data: ChatMessage) {
-        console.log('before use chat basics sending', { ...data })
+        //console.log('before use chat basics sending', { ...data })
         const [send] = room_item.peer_handlers.get_sender_and_getter('message');
         const msg = with_defaults(data);
         send(msg);
         append_message(msg);
-        console.log('after use chat basics sending', { ...data })
+        //console.log('after use chat basics sending', { ...data })
     }
 
     function append_message(msg: ChatMessage) {

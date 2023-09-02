@@ -51,9 +51,6 @@
                         </q-list>
                     </q-menu>
                 </q-btn>
-                <q-btn v-if="!is_pwa && has_prompt"
-                       @click="$user.prompt()"
-                       label="install" />
 
             </q-toolbar>
         </q-header>
@@ -83,8 +80,14 @@
 
                     <q-separator />
 
+                    <q-item v-if="!is_pwa && has_prompt">
+                        <q-btn @click="$user.prompt()"
+                               label="install" />
+                    </q-item>
+
                 </q-list>
-                <div class="cursor-pointer text-subtitle2 absolute-bottom q-ml-sm q-my-sm">
+
+                <div class="cursor-pointer text-subtitle2 absolute-bottom q-ml-md q-my-sm">
                     <a @click="$router.push('/privacy-policy')">
                         Privacy Policy
                         <div class="text-caption">(c) 2023 migraso.org</div>
@@ -106,6 +109,7 @@ import { Ref, computed, onMounted, ref, toValue, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { matMenu, matAccountCircle, matHelpOutline, matLogout, matSystemUpdateAlt } from '@quasar/extras/material-icons';
 import { symOutlinedGalleryThumbnail } from '@quasar/extras/material-symbols-outlined';
+import { mdiForumPlusOutline, mdiImageEditOutline } from '@quasar/extras/mdi-v7';
 
 import { useUserStore } from 'src/stores/user';
 import { useGoogleStore } from 'src/stores/google';
@@ -148,9 +152,15 @@ const avatar_menu_list: MenuItem[] = [
 
 const menu_list = computed(() => [
     {
-        label: 'Hide Message',
-        icon: matSystemUpdateAlt,
+        label: 'Open or Create Room Key',
+        icon: mdiImageEditOutline,
         route: '/',
+        click: default_menu_handler,
+    },
+    {
+        label: 'Chat',
+        icon: mdiForumPlusOutline,
+        route: '/chat',
         click: default_menu_handler,
     },
     {

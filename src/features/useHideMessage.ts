@@ -18,14 +18,14 @@ export function useHideMessage(message, password) {
         let to_write;
         if (!isEmpty(password.value)) {
             const encrypted_message = await encrypt({
-                plaintext: message.value,
+                plaintext: toValue(message),
                 password: password.value,
             });
             to_write = JSON.stringify(encrypted_message);
         }
         else {
             to_write = JSON.stringify({
-                m: message.value
+                m: toValue(message)
             });
         }
 

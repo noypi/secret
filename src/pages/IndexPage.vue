@@ -1,7 +1,7 @@
 <template>
     <div class="flex justify-center q-mx-md">
         <div class="q-mt-sm block">
-            Hide secret message in photos.
+            The room keys are hidden in photos.
         </div>
 
         <div class="flex justify-center block q-mt-lg full-width">

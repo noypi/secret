@@ -13,12 +13,14 @@ import { UseFileSharingResult, useFileSharing } from 'src/features/useFileSharin
 import { UseEmojiResult, useEmoji } from 'src/features/useEmoji';
 
 export interface RoomItem {
-    room: Ref<Room>
-    detail?: ChatRoom
-    peer_handlers: UseChatPeerHandlerResult,
-    get_peer: (id: string) => ChatUser,
-    peers: Ref<Peers>,
+    id: string;
+    room: Ref<Room>;
+    detail?: ChatRoom;
+    peer_handlers: UseChatPeerHandlerResult;
+    get_peer: (id: string) => ChatUser;
+    peers: Ref<Peers>;
     set_peer_detail: (detail: ChatUser) => void;
+    touch_rooms: () => void;
 }
 
 export interface AddRoomParams {
@@ -54,7 +56,7 @@ const MY_DETAIL_KEY = '--cu';
 
 export const useChatStore = defineStore('chat', () => {
 
-    const my_detail = ref(LocalStorage.getItem(MY_DETAIL_KEY) ?? {}) as Ref<ChatUser>;
+    const my_detail = ref(LocalStorage.getItem(MY_DETAIL_KEY) ?? { _id: '', username: '', avatar: '' }) as Ref<ChatUser>;
     const rooms = ref({}) as Ref<Rooms>;
     const feat_messages = ref({}) as Ref<RoomMessages>;
     const feat_file_sharing = ref({}) as Ref<RoomSharedFiles>;
@@ -65,19 +67,22 @@ export const useChatStore = defineStore('chat', () => {
         LocalStorage.set(MY_DETAIL_KEY, detail);
     }
 
-    function add_room({ id, password }: AddRoomParams) {
-        const { room, join } = useJoinRoom(id);
+    async function add_room({ id, password }: AddRoomParams) {
+        const room_hash = await hash256(id + password);
+        const { room, join } = useJoinRoom(room_hash);
         const peer_handlers = useChatPeerHandler(room);
         const secret = {
             password
         }
 
         const room_item = {
+            id,
             peer_handlers,
             get_peer: peer_handlers.get_peer,
             peers: peer_handlers.peers,
             set_peer_detail: peer_handlers.set_detail,
             secret,
+            touch_rooms,
             room
         } as RoomItem;
 
@@ -112,7 +117,7 @@ export const useChatStore = defineStore('chat', () => {
     }
 
     function send_message(room_id: string, data: ChatMessage) {
-        console.log('sending message', { room_id, data })
+        //console.log('sending message', { room_id, data })
         const chat_basics = get_room_messages(room_id);
         chat_basics.send_message(data);
     }
@@ -130,13 +135,18 @@ export const useChatStore = defineStore('chat', () => {
         return rooms.value[id];
     }
 
-    function set_room_detail(room_id: string, detail: ChatRoom) {
+    function set_room_detail(detail: ChatRoom) {
+        const room_id = detail.roomId;
         const new_room_item = merge(rooms.value[room_id], { detail })
         rooms.value = merge(rooms.value, { [room_id]: new_room_item });
     }
 
     function leave(room_id: string) {
         rooms.value[room_id]?.room.value.leave();
+    }
+
+    function touch_rooms() {
+        rooms.value = { ...rooms.value };
     }
 
     return {

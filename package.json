@@ -1,8 +1,8 @@
 {
     "name": "secret",
-    "version": "0.1.42",
-    "description": "Hidden secret message in photos",
-    "productName": "Secret Message in Photos",
+    "version": "0.1.63",
+    "description": "Hidden secret message in photos and private chat rooms",
+    "productName": "Secret Message in Photos and Private Chat Rooms",
     "author": "",
     "private": true,
     "scripts": {

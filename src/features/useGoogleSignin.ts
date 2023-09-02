@@ -41,7 +41,6 @@ export function useGoogleSignin(params?: UseGoogleSigninParams) {
     async function on_google_signin_success(response: AuthCodeFlowSuccessResponse) {
         // this is set at watch on localStorage
         // is_google_signedin.value = true;
-        console.log('onlogin', { response })
         await $google.set_access_token(response.access_token);
 
         await on_success(response);

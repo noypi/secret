@@ -27,7 +27,7 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
         peer_handlers,
     } = room_item;
 
-    watchEffect(() => {
+    watchEffect(async () => {
         const room = toValue(room_item.room);
         if (isEmpty(room)) {
             return;
@@ -38,7 +38,7 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
 
         on_file((data, peer_id, metadata: any) => {
 
-            console.log('on_file', { data, metadata });
+            //console.log('on_file', { data, metadata });
 
             const blob = new Blob([data as Buffer]);
             chat_basics.update_message_file(
@@ -55,33 +55,40 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
             )
         });
 
-        on_progress((percent: number, peer_id: string, metadata?: any) => {
+        on_progress(async (percent: number, peer_id: string, metadata?: any) => {
 
-            console.log('on_progress', { percent, metadata });
-
+            //console.log('on_progress', { percent, metadata });
             const progress = Math.floor(percent * 100);
-            chat_basics.update_message_file(
-                metadata.msg_id,
-                metadata.id,
-                {
-                    id: metadata.id,
-                    ...pick(metadata, ['name', 'size', 'type', 'url']),
-                    progress,
+            if ((progress % 10) !== 0) {
+                return;
+            }
 
-                }
-            )
+            await new Promise((resolve) => {
+                chat_basics.update_message_file(
+                    metadata.msg_id,
+                    metadata.id,
+                    {
+                        id: metadata.id,
+                        ...pick(metadata, ['name', 'size', 'type', 'url']),
+                        progress,
+                    }
+                )
+                resolve(0);
+            });
+
         })
 
     });
 
     function send_msg_file(msg_id: string, file: ChatFile) {
-        console.log('send_msg_file', { msg_id, file });
-        const [send] = peer_handlers.get_sender_and_getter('file');
+        //console.log('send_msg_file', { msg_id, file });
+        const [send, on_file, on_progress] = peer_handlers.get_sender_and_getter('file');
+        const file_id = nanoid();
         send(file.blob, null, {
             msg_id,
-            id: nanoid(),
+            id: file_id,
             ...pick(file, ['name', 'size', 'type', 'url'])
-        })
+        });
     }
 
 

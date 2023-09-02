@@ -24,6 +24,7 @@ export function useReadSecretMessage(password) {
 
     const {
         secret_message,
+        secret_message_raw,
         secret_password_error_message
     } = useDecryptMessage(secret_message_json, password);
 
@@ -31,6 +32,7 @@ export function useReadSecretMessage(password) {
         secret_message_json,
         try_read_message,
         secret_message,
+        secret_message_raw,
         secret_password_error_message
     }
 }

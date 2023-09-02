@@ -4,12 +4,13 @@
             <div class="text-center">
                 <span class="cursor-pointer">
                     <div>
-                        <q-icon class="input-icon text-h2"
+                        <q-icon :class="!isEmpty(filename) ? 'text-h5' : 'text-h2'"
+                                class="input-icon"
                                 :name="matSystemUpdateAlt"
                                 color="orange" />
                     </div>
                     <div v-if="isEmpty(filename)"
-                         class="cursor-pointer text-h5 text-orange flex flex-center">select photo</div>
+                         class="cursor-pointer text-h4 text-orange flex flex-center">select photo</div>
 
                     <div v-if="!isEmpty(filename)"
                          class="q-mt-md cursor-pointer text-black flex flex-center">{{ filename }}</div>

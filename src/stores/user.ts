@@ -59,6 +59,7 @@ export const useUserStore = defineStore('user', {
                 revokeAccessToken(access_token);
             }
             $store.remove(GOOGLE_USER_INFO_KEY);
+            this.set_show_header(true);
         },
     }
 });

@@ -35,7 +35,6 @@ export function useChatPeerHandler(roomref: Ref<Room>) {
             return;
         }
 
-        console.log('useChatPeerHandler', { room })
         room.onPeerJoin(add_peer);
         room.onPeerLeave(remove_peer);
     })
@@ -56,7 +55,7 @@ export function useChatPeerHandler(roomref: Ref<Room>) {
 
     function set_detail(detail: ChatUser) {
         const new_detail = merge(peers.value[detail._id], detail);
-        peers.value = merge(peers.value, { [detail._id]: new_detail })
+        peers.value = merge(peers.value, { [detail._id]: new_detail });
     }
 
     function add_sender_and_getter(name: string) {

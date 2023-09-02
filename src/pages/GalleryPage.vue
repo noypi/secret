@@ -13,7 +13,7 @@
                     <q-card-section class="flex q-pa-sm q-ma-none">
                         <q-img :src="file.thumbnailLink"
                                style="max-height:210px"
-                               @click="$router.push(`/v/go${file.id}?title=${file.name.replace(/.png$/, '')}`)"
+                               @click="$router.push(`/v/go${file.id}`)"
                                class="">
                             <div class="absolute-bottom text-subtitle2 text-center">
                                 {{ file.name.replace(/.png$/, '') }}

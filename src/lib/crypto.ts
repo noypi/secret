@@ -6,7 +6,8 @@ import {
 } from 'lodash';
 import {
     encode_str,
-    decode_str
+    decode_str,
+    base64_u8
 } from 'src/lib/helpers';
 
 const IV_SIZE = 16;
@@ -100,5 +101,5 @@ export async function decrypt({ password, message }: DecryptParams) {
 
 export async function hash256(message: string) {
     const data = encode_str(message);
-    return subtle.digest("SHA-256", data);
+    return base64_u8(new Uint8Array(await subtle.digest("SHA-256", data)));
 }

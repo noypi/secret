@@ -2,9 +2,9 @@ module.exports = {
     // workboxPluginMode: 'InjectManifest',
     // workboxOptions: {},
     manifest: {
-        name: 'Secret Message in Photos',
+        name: 'Secret Message in Photos and Private Chat Rooms',
         short_name: 'SecretM',
-        description: 'Hidden secret message in photos',
+        description: 'Hidden secret message in photos and private chat rooms',
         display: 'standalone',
         icons: [
             {

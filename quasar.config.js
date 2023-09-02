@@ -95,7 +95,7 @@ module.exports = configure(function (/* ctx */) {
             // extendViteConf (viteConf) {},
             // viteVuePluginOptions: {},
             uglifyOptions: {
-                compress: {},
+                compress: { drop_console: true },
                 mangle: {}
             },
 

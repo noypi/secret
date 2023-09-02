@@ -4,6 +4,7 @@
          class="q-ml-md text-orange text-body1 text-weight-medium full-width">
         <span>Secret Message Detected</span>
     </div>
+
     <div class="canvas-form relative-position no-wrap q-mt-sm">
         <div class="q-img__content">
             <div v-if="!is_edit && !isEmpty(props.dataUrl)"
@@ -43,6 +44,12 @@
                 </div>
                 <div v-if="!isEmpty(secret_message) && !reveal_photo"
                      class="q-ml-lg full-width">
+                    <q-btn v-if="!isEmpty(secret_message_raw.i) && isEmpty(secret_password_error_message)"
+                           class="text-h5 text-orange"
+                           :icon="matChat"
+                           @click="on_enter_chat_room">
+                        Join Secret Room
+                    </q-btn>
                     <q-input class=""
                              input-class="text-subtitle1 text-white"
                              label-color="orange"
@@ -139,7 +146,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, toValue, watch } from 'vue';
-import { matSave, matEmail, matShare, matDownload, matVisibility, matVisibilityOff, matEdit } from '@quasar/extras/material-icons';
+import { useRoute, useRouter } from 'vue-router';
+import { nanoid } from 'nanoid';
+import { matSave, matEmail, matChat, matDownload, matVisibility, matVisibilityOff, matEdit } from '@quasar/extras/material-icons';
 import { evaGoogleOutline } from '@quasar/extras/eva-icons';
 import { isEmpty, debounce, get } from 'lodash';
 import ActionButtons from './ActionButtons.vue';
@@ -152,6 +161,7 @@ import {
     useImageCache
 } from 'src/features';
 import { useGoogleStore } from 'src/stores/google';
+import { useChatStore } from 'src/stores/chat';
 
 export interface DownloadEventParams {
     data_url: string;
@@ -189,6 +199,8 @@ const props = defineProps<{
 
 const $user = useUserStore();
 const $google = useGoogleStore();
+const $router = useRouter();
+const $chat = useChatStore();
 
 const save_btn_loading = ref(false);
 const google_file_id = ref(props.fileId as string);
@@ -204,10 +216,18 @@ const title = ref(props.title);
 const message = ref(props.message);
 const password = ref(props.password);
 
-const { inject_message } = useHideMessage(message, password);
+const { inject_message } = useHideMessage(
+    computed(() => JSON.stringify({
+        s: toValue(message),
+        t: toValue(title),
+        i: nanoid()
+    })),
+    password
+);
 const {
     secret_message_json,
     secret_message,
+    secret_message_raw,
     secret_password_error_message,
     try_read_message
 } = useReadSecretMessage(password);
@@ -248,6 +268,25 @@ function embed_logo(ctx) {
     )
 }
 
+async function on_enter_chat_room() {
+    const room_id = secret_message_raw.value.i;
+    const room_name = secret_message_raw.value.t;
+    await $chat.add_room({
+        id: room_id,
+        password: password.value,
+    });
+
+    const avatar = await fetch(image_cache.src)
+        .then(res => res.blob())
+        .then(blob => URL.createObjectURL(blob));
+    $chat.set_room_detail({
+        roomName: room_name,
+        avatar,
+        roomId: room_id,
+        users: []
+    })
+    $router.push('/chat');
+}
 
 async function on_download() {
     const u8 = await inject_message(get_canvas_data());
@@ -303,6 +342,15 @@ onMounted(async () => {
 });
 
 watch(
+    secret_message_raw,
+    val => {
+        if (!isEmpty(val?.t)) {
+            title.value = val.t;
+        }
+    }
+)
+
+watch(
     secret_message,
     val => {
         if (!isEmpty(val)) {
@@ -346,6 +394,11 @@ watch(
     }
 );
 </script>
+
+<style lang="sass" scoped>
+.enter-chat
+    text-decoration: underline
+</style>
 
 <style>
 .canvas-form {

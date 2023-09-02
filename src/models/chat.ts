@@ -47,7 +47,6 @@ export interface ChatDeleteMessageEmitsData {
     message: ChatMessage;
 }
 
-
 export interface ChatReaction {
     unicode: string;
 }
