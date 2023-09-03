@@ -172,7 +172,7 @@ const menu_list = computed(() => [
     {
         label: 'Open or Create Room Key',
         icon: mdiImageEditOutline,
-        route: '/',
+        route: '/create-key',
         click: default_menu_handler,
     },
     {
@@ -199,6 +199,12 @@ const menu_list = computed(() => [
         label: 'Guide',
         icon: matHelpOutline,
         route: '/guide',
+        click: default_menu_handler,
+    },
+    {
+        label: 'About',
+        icon: matHelpOutline,
+        route: '/about',
         click: default_menu_handler,
         separator: true
     },

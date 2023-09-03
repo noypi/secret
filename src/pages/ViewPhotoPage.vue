@@ -33,6 +33,8 @@ const $router = useRouter();
 const $user = useUserStore();
 const $google = useGoogleStore();
 
+$user.set_show_header(true);
+
 const { is_google_signedin, google_login, google_signin_ready } =
     useGoogleSignin();
 
@@ -88,7 +90,7 @@ onMounted(async () => {
         }
     }
     else {
-        $router.push('/');
+        $router.push('/create-key');
     }
 })
 

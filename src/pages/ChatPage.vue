@@ -275,7 +275,7 @@ function send_message(params: SendMessageParam) {
 }
 
 function on_add_room() {
-    $router.push('/');
+    $router.push('/create-key');
 }
 
 function on_menu_action(evt) {
@@ -284,7 +284,10 @@ function on_menu_action(evt) {
 
     const actions = {
         'change_profile': () => change_profile.value = true,
-        'leave': () => $chat.leave(roomId),
+        'leave': () => {
+            $user.set_show_header(true);
+            $chat.leave(roomId);
+        },
     };
 
     actions[action.name]();

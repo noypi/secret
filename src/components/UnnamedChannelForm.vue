@@ -3,10 +3,15 @@
         <q-card class="my-card bg-secondary text-white content-center items-center justify-center"
                 style="width: 350px;">
             <q-card-section>
-                <q-btn icon="share"
-                       :disable="isEmpty(room_id)"
-                       class="q-ma-sm absolute-right"
-                       @click="on_share" />
+                <div class="q-ma-sm absolute-right">
+                    <q-btn icon="login"
+                           class="q-mr-sm"
+                           :disable="isEmpty(room_id)"
+                           :to="`/chat/ch${toValue(room_id)}`" />
+                    <q-btn icon="share"
+                           :disable="isEmpty(room_id)"
+                           @click="on_share" />
+                </div>
                 <div class="text-subtitle2"
                      style="text-wrap: wrap">Try creating un-named rooms</div>
             </q-card-section>

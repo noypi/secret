@@ -39,8 +39,12 @@ import { isEmpty } from 'lodash';
 import DropfileInput from 'src/components/DropfileInput.vue';
 import CanvasForm from 'src/components/CanvasForm.vue';
 import { useCanvasFormHandlers } from 'src/features';
+import { useUserStore } from 'src/stores/user';
 
 const $route = useRoute();
+const $user = useUserStore();
+
+$user.set_show_header(true);
 
 const password = ref('');
 const message = ref('');
