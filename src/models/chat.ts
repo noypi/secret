@@ -22,6 +22,7 @@ export interface ChatRoomDetail {
 export interface ChatRoom extends ChatRoomDetail {
     roomId: string;
     google_id: string;
+    lastMessage?: ChatMessage;
 }
 
 export interface ChatFile {

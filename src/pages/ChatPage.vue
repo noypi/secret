@@ -169,6 +169,13 @@ const messages: ComputedRef<ChatMessage[]> = computed(() => {
 
 function format_room(room: ChatRoom) {
     //console.log('format_room', { room })
+    const last_message = $chat.last_message(room.roomId);
+    console.log({ last_message })
+    if (last_message) {
+        const timestamp = moment.duration(Date.now() - last_message.timestamp_raw).humanize();
+        room.lastMessage = { ...last_message, timestamp };
+    }
+
     return room;
 }
 

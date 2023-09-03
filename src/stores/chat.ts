@@ -129,6 +129,13 @@ export const useChatStore = defineStore('chat', () => {
         chat_basics.send_message(data);
     }
 
+    function last_message(room_id: string) {
+        //console.log('sending message', { room_id, data })
+        const chat_basics = get_room_messages(room_id);
+        const messages = toValue(chat_basics.messages);
+        return messages[messages.length - 1];
+    }
+
     function send_emoji(room_id: string, data: ChatReactionMsg) {
         get_room_emojis(room_id).send_emoji(data);
     }
@@ -171,5 +178,6 @@ export const useChatStore = defineStore('chat', () => {
         get_room_shared_files,
         get_room_messages,
         touch_rooms,
+        last_message,
     }
 });
