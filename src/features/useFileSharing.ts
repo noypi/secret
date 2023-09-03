@@ -4,7 +4,7 @@ import { Metadata } from "trystero";
 import { nanoid } from 'nanoid';
 
 import { ChatBasics, RoomItem } from "src/stores/chat";
-import { ChatFile, ChatMessage } from "src/models/chat";
+import { ChatFile, ChatMessage, ChatUser } from "src/models/chat";
 
 
 export interface SharedFile {
@@ -17,10 +17,11 @@ export interface SharedFiles {
 }
 
 export interface UseFileSharingResult {
+    send_msg_file: (blob: Blob, msg_id: string, peer_ids: string[] | null, file: ChatFile) => Promise<void>
 }
 
 
-export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): UseFileSharingResult {
+export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics, my_detail: Ref<ChatUser>): UseFileSharingResult {
 
     const {
         peer_handlers,
@@ -50,10 +51,10 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
                 ...pick(file, ['name', 'size', 'type']),
                 url: ''
             });
-        })
+        });
 
         on_file((data, peer_id, metadata: any) => {
-            //console.log('on_file', { data, metadata });
+            console.log('on_file', { data, metadata });
             const blob = new Blob([data as Buffer]);
             chat_basics.update_message_file(
                 metadata.msg_id,
@@ -69,7 +70,6 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
         });
 
         on_progress(async (percent: number, peer_id: string, metadata?: any) => {
-
             //console.log('on_progress', { percent, metadata });
             const progress = Math.floor(percent * 100);
             if ((progress % 10) !== 0) {
@@ -93,5 +93,17 @@ export function useFileSharing(room_item: RoomItem, chat_basics: ChatBasics): Us
 
     });
 
-    return {};
+    async function send_msg_file(blob: Blob, msg_id: string, peer_ids: string[] | null, file: ChatFile) {
+        //console.log('send_msg_file', { blob, msg_id, file, peer_ids });
+        const [send] = room_item.peer_handlers.get_sender_and_getter('file');
+        await send(blob, peer_ids, {
+            msg_id,
+            id: file.id,
+            ...pick(file, ['name', 'size', 'type']),
+            url: ''
+        });
+
+    }
+
+    return { send_msg_file };
 }

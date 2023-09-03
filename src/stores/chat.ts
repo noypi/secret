@@ -99,7 +99,7 @@ export const useChatStore = defineStore('chat', () => {
         const chat_basics_result = useChatBasics(room_item, my_detail);
         feat_messages.value = merge(feat_messages.value, { [id]: chat_basics_result });
 
-        const file_sharing_result = useFileSharing(room_item, chat_basics_result);
+        const file_sharing_result = useFileSharing(room_item, chat_basics_result, my_detail);
         feat_file_sharing.value = merge(feat_file_sharing.value, { [id]: file_sharing_result });
 
         const emojis_result = useEmoji(room_item, chat_basics_result);

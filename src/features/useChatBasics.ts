@@ -1,6 +1,6 @@
 import { Ref, ref, toValue, watch, watchEffect } from "vue";
 import { RoomItem } from "src/stores/chat";
-import { chain, values, keyBy, merge, isEmpty, indexOf, find } from 'lodash';
+import { pick, chain, values, keyBy, merge, isEmpty, indexOf, find } from 'lodash';
 import { nanoid } from 'nanoid';
 import { useChatPeerHandler } from "./useChatPeerHandler";
 import { ChatFile, ChatMessage, ChatSender, ChatUser } from "src/models/chat";
@@ -33,20 +33,10 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
 
         const [send_info, get_info] = room_item.peer_handlers.add_sender_and_getter('user_info');
 
-        room.onPeerJoin((peer_id: string) => {
+        room.onPeerJoin(async (peer_id: string) => {
+            console.log('chat basics on join')
             const data = { ...me };
-            send_info(data);
-
-            const my_messages = messages.value.filter(
-                msg =>
-                    msg.senderId === toValue(my_detail)._id
-                    || msg.senderId === peer_id
-            );
-            for (const msg of my_messages.splice(0, 100)) {
-                const to_send = { ...msg };
-                to_send.files = to_send.files?.map(file => ({ ...file, progress: 0, url: '' }));
-                send_message(to_send, [peer_id]);
-            }
+            await send_info(data);
         });
 
         room.onPeerLeave((peer_id: string) => {
@@ -72,9 +62,44 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
                 system: true,
                 content: `${data.username} has joined the room.`
             });
+
+            await sync_messages_to_peer(peer_id);
         })
 
     });
+
+    async function sync_messages_to_peer(peer_id: string) {
+        console.log('on sync_messages_to_peer', { peer_id })
+        const my_messages = messages.value.filter(
+            msg =>
+                msg.senderId === toValue(my_detail)._id
+                || msg.senderId === peer_id
+        );
+        const [send_message, on_message] = room_item.peer_handlers.add_sender_and_getter('message');
+        const [send_file] = room_item.peer_handlers.get_sender_and_getter('file');
+
+        console.log('on peer join', { my_messages })
+
+        for await (const msg of my_messages.splice(0, 100)) {
+            const to_send = { ...msg };
+            to_send.files = to_send.files?.map(file => ({ ...file, progress: 0, url: '' }));
+            await send_message(to_send, [peer_id]);
+
+            for await (const file of <ChatFile[]>msg.files) {
+                if (file.type === 'audio/mp3') {
+                    const blob = await fetch(<string>file.url)
+                        .then(res => res.blob());
+
+                    await send_file(blob, null, {
+                        msg_id: msg._id,
+                        id: file.id,
+                        ...pick(file, ['name', 'size', 'type']),
+                        url: ''
+                    });
+                }
+            }
+        }
+    }
 
     function with_defaults(msg: ChatMessage) {
         return merge({ reactions: {} }, msg);
@@ -113,6 +138,7 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
 
     function update_message_file(msg_id: string, file_id: string, merge_obj: any) {
         const msg = get_message(msg_id);
+        msg.files = (msg.files ?? []);
         const files_map = merge(keyBy(msg.files, 'id'), { [file_id]: merge_obj });
         // clone file object, to ensure state is updated
         files_map[file_id] = { ...files_map[file_id] };

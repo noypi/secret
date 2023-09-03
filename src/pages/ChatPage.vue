@@ -31,7 +31,7 @@
             <q-card class="q-mt-lg q-px-sm">
                 <q-card-actions align="right">
                     <q-btn label="Save"
-                           :disable="isEmpty(my_user_name) || isEmpty(my_avatar_data_url)"
+                           :disable="isEmpty(my_user_name)"
                            @click="on_my_detail" />
                 </q-card-actions>
                 <q-card-section>
@@ -41,7 +41,7 @@
                              label="What is your name?">
                     </q-input>
                     <q-file v-model="my_avatar_file"
-                            label="Select photo"
+                            label="Your Avatar Photo"
                             @update:model-value="on_avatar_file" />
                 </q-card-section>
 
@@ -96,7 +96,7 @@ import moment from 'moment';
 import { matVisibility, matVisibilityOff } from '@quasar/extras/material-icons';
 
 import { useChatStore } from 'src/stores/chat';
-import { ChatUser, ChatMessage, ChatRoom, SendMessageParam, ChatActionEmitsData, ChatReactionEmitsData, ChatDeleteMessageEmitsData } from 'src/models/chat';
+import { ChatUser, ChatMessage, ChatRoom, SendMessageParam, ChatActionEmitsData, ChatReactionEmitsData, ChatDeleteMessageEmitsData, ChatFile } from 'src/models/chat';
 import { useUserStore } from 'src/stores/user';
 
 const $route = useRoute();
@@ -241,7 +241,7 @@ function on_my_detail() {
     });
 }
 
-function send_message(params: SendMessageParam) {
+async function send_message(params: SendMessageParam) {
     const {
         content,
         roomId
@@ -257,7 +257,7 @@ function send_message(params: SendMessageParam) {
         content,
     } as ChatMessage;
 
-    const files = [];
+    const files = <ChatFile[]>[];
     for (const file of params.files ?? []) {
         const meta = {
             id: nanoid(),
@@ -272,6 +272,14 @@ function send_message(params: SendMessageParam) {
 
     data.files = files;
     $chat.send_message(roomId, { ...data });
+    const shared_files = $chat.get_room_shared_files(roomId);
+    for await (const file of files) {
+        if (file.type === 'audio/mp3') {
+            const blob = await fetch(<string>file.url)
+                .then(res => res.blob());
+            await shared_files.send_msg_file(blob, msg_id, null, file);
+        }
+    }
 }
 
 function on_add_room() {

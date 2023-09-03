@@ -176,7 +176,7 @@ const menu_list = computed(() => [
         click: default_menu_handler,
     },
     {
-        label: 'Create Unnamed Channel',
+        label: 'Create a No-Photo Channel',
         icon: mdiForumPlusOutline,
         route: '/create-unnamed',
         click: default_menu_handler,

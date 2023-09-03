@@ -13,7 +13,7 @@
                            @click="on_share" />
                 </div>
                 <div class="text-subtitle2"
-                     style="text-wrap: wrap">Try creating un-named rooms</div>
+                     style="text-wrap: wrap">Create a no-photo room</div>
             </q-card-section>
 
             <q-card-section>
