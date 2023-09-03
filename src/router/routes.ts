@@ -10,6 +10,7 @@ const routes: RouteRecordRaw[] = [
             { path: '/gallery', component: () => import('pages/GalleryPage.vue') },
             { path: '/guide', component: () => import('pages/GuidePage.vue') },
             { path: '/privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
+            { path: '/chat/:channel_id', component: () => import('pages/ChatPage.vue') },
             { path: '/chat', component: () => import('pages/ChatPage.vue') }
         ],
     },

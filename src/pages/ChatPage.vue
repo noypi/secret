@@ -1,7 +1,32 @@
 <template>
     <div class="full-width"
          style="min-height: inherit;">
-        <div v-if="show_chat_user_form"
+        <div v-if="show_channel_form"
+             class="flex row full-width justify-center items-center">
+            <q-card class="q-mt-lg q-px-sm">
+                <q-card-actions align="right">
+                    <q-btn label="Join"
+                           @click="on_login_attempt" />
+                </q-card-actions>
+                <q-card-section>
+                    <p class="text-subtitle1">You will never know if the password is correct or wrong.
+                        <br />If wrong, you will be trapped in the wilderness.
+                    </p>
+                    <q-input v-model="channel_password_attempt"
+                             :type="show_channel_password_attempt ? 'password' : 'text'"
+                             label="What is the password?">
+                        <template v-slot:prepend>
+                            <q-icon :name="show_channel_password_attempt ? matVisibility : matVisibilityOff"
+                                    color="orange"
+                                    @click="show_channel_password_attempt = !show_channel_password_attempt" />
+                        </template>
+                    </q-input>
+                </q-card-section>
+
+            </q-card>
+        </div>
+
+        <div v-else-if="show_chat_user_form"
              class="flex row full-width justify-center items-center">
             <q-card class="q-mt-lg q-px-sm">
                 <q-card-actions align="right">
@@ -52,8 +77,7 @@
                 </div>
             </div>
             <div slot="room-options2">
-                <q-btn v-if="!isEmpty(current_room?.google_id)"
-                       flat
+                <q-btn flat
                        icon="share"
                        @click="on_share" />
             </div>
@@ -64,16 +88,18 @@
 
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ComputedRef, Ref, computed, onMounted, ref, toValue, watch } from 'vue';
 import { nanoid } from 'nanoid';
 import { get, merge, isEmpty } from 'lodash';
 import moment from 'moment';
+import { matVisibility, matVisibilityOff } from '@quasar/extras/material-icons';
 
 import { useChatStore } from 'src/stores/chat';
 import { ChatUser, ChatMessage, ChatRoom, SendMessageParam, ChatActionEmitsData, ChatReactionEmitsData, ChatDeleteMessageEmitsData } from 'src/models/chat';
 import { useUserStore } from 'src/stores/user';
 
+const $route = useRoute();
 const $router = useRouter();
 const $user = useUserStore();
 const $chat = useChatStore();
@@ -104,19 +130,27 @@ toValue($chat.my_detail)?.avatar
 const my_avatar_file = ref(null);
 const img_avatar_preview = ref(null);
 
+const show_channel_form = ref(!isEmpty($route.params.channel_id));
+const channel_password_attempt = ref('');
+const show_channel_password_attempt = ref(false);
+
 const change_profile = ref(false);
 const show_chat_user_form = computed(() => isEmpty(toValue($chat.my_detail)?._id) || toValue(change_profile));
 
-const rooms = computed(() => (
-    Object.keys(toValue($chat.rooms))
-        .map(room_id => ({
-            roomId: room_id,
-            ...format_room((toValue($chat.rooms)[room_id]?.detail ?? {})),
-            users: Object.values(toValue($chat.get_room_item(room_id).peers))
-                .filter(user => !user.leaved)
-                .map(user => format_user({ ...user }))
-        }))
-))
+const rooms = computed(() => {
+    const result = (
+        Object.keys(toValue($chat.rooms))
+            .filter(room_id => !isEmpty(toValue(toValue($chat.rooms)[room_id]?.detail)?.roomName))
+            .map(room_id => ({
+                roomId: room_id,
+                ...format_room((toValue($chat.rooms)[room_id]?.detail ?? {})),
+                users: Object.values(toValue($chat.get_room_item(room_id)?.peers ?? []))
+                    .filter(user => !user.leaved)
+                    .map(user => format_user({ ...user }))
+            }))
+    )
+    return result;
+})
 
 const current_room = ref() as Ref<ChatRoom>;
 
@@ -134,6 +168,7 @@ const messages: ComputedRef<ChatMessage[]> = computed(() => {
 });
 
 function format_room(room: ChatRoom) {
+    //console.log('format_room', { room })
     return room;
 }
 
@@ -158,6 +193,24 @@ function format_msg(msg: ChatMessage) {
     msg.avatar = peer?.avatar ?? '';
 
     return msg;
+}
+
+function on_login_attempt() {
+    show_channel_form.value = false;
+    const channel_id = (<string>$route.params.channel_id)?.replace('ch', '');
+    //console.log('on_login_attempt', { channel_id })
+    $chat.add_room({
+        id: channel_id,
+        password: toValue(channel_password_attempt),
+        detail: {
+            roomName: 'un-named-channel',
+            avatar: '',
+            roomId: channel_id,
+            google_id: '',
+            users: []
+        }
+    });
+
 }
 
 function on_avatar_file(file: File) {
@@ -296,10 +349,15 @@ function on_toggle_rooms_list(evt) {
 }
 
 async function on_share() {
+    const google_id = toValue(current_room)?.google_id;
+    const share_url = google_id
+        ? `https://secret.migraso.org/v/go${google_id}`
+        : `https://secret.migraso.org/chat/ch${current_room.value.roomId}`
+
     navigator.clipboard.writeText('');
     navigator.share({
         title: '',
-        url: `https://secret.migraso.org/v/go${toValue(current_room)?.google_id}`
+        url: share_url
     });
 }
 

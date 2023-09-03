@@ -26,6 +26,7 @@ export interface RoomItem {
 export interface AddRoomParams {
     id: string;
     password: string;
+    detail?: ChatRoom;
 }
 
 export interface RoomSecret {
@@ -68,7 +69,7 @@ export const useChatStore = defineStore('chat', () => {
         LocalStorage.set(MY_DETAIL_KEY, detail);
     }
 
-    async function add_room({ id, password }: AddRoomParams) {
+    async function add_room({ id, password, detail }: AddRoomParams) {
         const room_hash = await hash256(id + password);
         const { room, join } = useJoinRoom(
             room_hash,
@@ -88,6 +89,7 @@ export const useChatStore = defineStore('chat', () => {
             set_peer_detail: peer_handlers.set_detail,
             secret,
             touch_rooms,
+            detail,
             room
         } as RoomItem;
 
@@ -168,5 +170,6 @@ export const useChatStore = defineStore('chat', () => {
 
         get_room_shared_files,
         get_room_messages,
+        touch_rooms,
     }
 });

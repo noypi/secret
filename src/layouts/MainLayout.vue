@@ -8,7 +8,7 @@
                        round
                        :icon="matMenu"
                        class=""
-                       @click="show_menu = !show_menu" />
+                       @click="$user.toggle_main_menu()" />
                 <q-separator vertical
                              inset />
                 <q-toolbar-title class="cursor-pointer"
@@ -55,7 +55,7 @@
             </q-toolbar>
         </q-header>
 
-        <q-drawer v-model="show_menu"
+        <q-drawer v-model="$user.show_main_menu"
                   side="left"
                   bordered>
             <q-scroll-area class="fit">
@@ -153,7 +153,6 @@ const {
     google_signin_ready
 } = useGoogleSignin();
 
-const show_menu = ref(false);
 const is_pwa = computed(() => $user.is_pwa);
 const has_prompt = computed(() => $user.has_prompt);
 const avatar = computed(() =>

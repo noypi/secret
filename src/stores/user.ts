@@ -15,6 +15,7 @@ export const useUserStore = defineStore('user', {
         pwa_choice: '',
         show_header: true,
 
+        show_main_menu: false,
         show_alert: false,
         alert_header: '',
         alert_content: '',
@@ -36,6 +37,10 @@ export const useUserStore = defineStore('user', {
 
     actions: {
 
+        toggle_main_menu() {
+            this.show_main_menu = !this.show_main_menu;
+        },
+
         set_alert({ header, content }) {
             this.alert_header = header;
             this.alert_content = content;
@@ -44,6 +49,7 @@ export const useUserStore = defineStore('user', {
 
         set_show_header(b: boolean) {
             this.show_header = b;
+            this.show_main_menu = false;
         },
 
         set_pwa_prompt(prompt: any) {
