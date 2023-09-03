@@ -51,7 +51,7 @@ export function useChatBasics(room_item: RoomItem, my_detail: Ref<ChatUser>): Us
 
         room.onPeerLeave((peer_id: string) => {
             const peer = room_item.get_peer(peer_id);
-            console.log('chat basics on leave', { peer, peer_id })
+            //console.log('chat basics on leave', { peer, peer_id })
             append_message({
                 _id: nanoid(),
                 timestamp_raw: +(new Date()),

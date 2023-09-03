@@ -21,6 +21,7 @@ export interface ChatRoomDetail {
 
 export interface ChatRoom extends ChatRoomDetail {
     roomId: string;
+    google_id: string;
 }
 
 export interface ChatFile {
@@ -45,7 +46,7 @@ export interface ChatReactionEmitsData {
 
 export interface ChatActionEmitsData {
     roomId: string;
-    action: string;
+    action: { name: string, title: string };
 }
 
 export interface ChatDeleteMessageEmitsData {

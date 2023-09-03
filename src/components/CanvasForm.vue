@@ -41,7 +41,8 @@
                                     @click="is_pwd = !is_pwd" />
                         </template>
                     </q-input>
-                    <q-btn class="q-mt-md"
+                    <q-btn v-if="!isEmpty(props.fileId)"
+                           class="q-mt-md"
                            color="primary"
                            :href="`https://drive.google.com/uc?id=${props.fileId}&export=download`"
                            target="_blank"
@@ -282,6 +283,8 @@ async function on_enter_chat_room() {
         password: password.value,
     });
 
+    //console.log('fileId gid', google_file_id.value)
+
     const avatar = await fetch(image_cache.src)
         .then(res => res.blob())
         .then(blob => URL.createObjectURL(blob));
@@ -289,6 +292,7 @@ async function on_enter_chat_room() {
         roomName: room_name,
         avatar,
         roomId: room_id,
+        google_id: toValue(google_file_id),
         users: []
     })
     $router.push('/chat');

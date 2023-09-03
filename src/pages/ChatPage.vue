@@ -52,7 +52,8 @@
                 </div>
             </div>
             <div slot="room-options2">
-                <q-btn flat
+                <q-btn v-if="!isEmpty(current_room?.google_id)"
+                       flat
                        icon="share"
                        @click="on_share" />
             </div>
@@ -83,7 +84,7 @@ const my_user_id = computed(() => toValue($chat.my_detail)?._id ?? '');
 const my_user_name = ref(toValue($chat.my_detail)?.username ?? '');
 const my_avatar_data_url = ref('');
 const room_actions = ref([
-    { name: 'share', title: 'Share' },
+    //{ name: 'share', title: 'Share' },
     { name: 'leave', title: 'Leave Room' },
 ]);
 const menu_actions = ref([
@@ -172,6 +173,7 @@ function on_avatar_file(file: File) {
 
 function on_my_detail() {
     //console.log('my detail', $chat.my_detail)
+    change_profile.value = false;
     $chat.set_my_detail({
         _id: nanoid(),
         username: my_user_name.value,
@@ -218,25 +220,33 @@ function on_add_room() {
 
 function on_menu_action(evt) {
     const { roomId, action } = <ChatActionEmitsData>get(evt, 'detail.0');
-    console.log(evt, { roomId, action });
+    //console.log(evt, { roomId, action });
 
     const actions = {
         'change_profile': () => change_profile.value = true,
         'leave': () => $chat.leave(roomId),
     };
 
-    actions[action]();
+    actions[action.name]();
 }
+
 
 function on_room_action(evt) {
     const { roomId, action } = <ChatActionEmitsData>get(evt, 'detail.0');
-    console.log(evt, { roomId, action });
+    //console.log(evt, { roomId, action });
+
+    const actions = {
+        'leave': () => $chat.leave(roomId),
+    };
+
+    actions[action.name]();
 }
 
 
 function on_delete_message(evt) {
     const { roomId, message } = <ChatDeleteMessageEmitsData>get(evt, 'detail.0');
-    console.log(evt, { roomId, message });
+    //console.log(evt, { roomId, message });
+    alert('soon, under construction')
 }
 
 async function on_open_file(evt) {
@@ -286,13 +296,11 @@ function on_toggle_rooms_list(evt) {
 }
 
 async function on_share() {
-    console.log('on_share')
     navigator.clipboard.writeText('');
-    alert('under construction')
-    // navigator.share({
-    //     title: '',
-    //     url: `https://secret.migraso.org/chat/ch${share.file_id}`
-    // });
+    navigator.share({
+        title: '',
+        url: `https://secret.migraso.org/v/go${toValue(current_room)?.google_id}`
+    });
 }
 
 watch(

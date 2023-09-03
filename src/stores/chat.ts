@@ -70,7 +70,11 @@ export const useChatStore = defineStore('chat', () => {
 
     async function add_room({ id, password }: AddRoomParams) {
         const room_hash = await hash256(id + password);
-        const { room, join } = useJoinRoom(room_hash, computed(() => toValue(my_detail)?._id));
+        const { room, join } = useJoinRoom(
+            room_hash,
+            computed(() => toValue(my_detail)?._id),
+            password
+        );
         const peer_handlers = useChatPeerHandler(room);
         const secret = {
             password
@@ -138,7 +142,10 @@ export const useChatStore = defineStore('chat', () => {
     }
 
     function leave(room_id: string) {
-        rooms.value[room_id]?.room.value.leave();
+        const room = toValue(rooms.value[room_id].room);
+        room?.leave();
+        delete rooms.value[room_id];
+        touch_rooms();
     }
 
     function touch_rooms() {
