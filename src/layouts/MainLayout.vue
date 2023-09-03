@@ -128,7 +128,7 @@ import { Ref, computed, onMounted, ref, toValue, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { matMenu, matAccountCircle, matHelpOutline, matLogout, matSystemUpdateAlt } from '@quasar/extras/material-icons';
 import { symOutlinedGalleryThumbnail } from '@quasar/extras/material-symbols-outlined';
-import { mdiForumPlusOutline, mdiImageEditOutline } from '@quasar/extras/mdi-v7';
+import { mdiForumPlusOutline, mdiForum, mdiImageEditOutline } from '@quasar/extras/mdi-v7';
 
 import { useUserStore } from 'src/stores/user';
 import { useGoogleStore } from 'src/stores/google';
@@ -176,10 +176,17 @@ const menu_list = computed(() => [
         click: default_menu_handler,
     },
     {
-        label: 'Chat',
+        label: 'Create Unnamed Channel',
         icon: mdiForumPlusOutline,
+        route: '/create-unnamed',
+        click: default_menu_handler,
+    },
+    {
+        label: 'Chat',
+        icon: mdiForum,
         route: '/chat',
         click: default_menu_handler,
+        separator: true,
     },
     {
         label: 'Gallery',

@@ -11,7 +11,8 @@ const routes: RouteRecordRaw[] = [
             { path: '/guide', component: () => import('pages/GuidePage.vue') },
             { path: '/privacy-policy', component: () => import('pages/PrivacyPolicyPage.vue') },
             { path: '/chat/:channel_id', component: () => import('pages/ChatPage.vue') },
-            { path: '/chat', component: () => import('pages/ChatPage.vue') }
+            { path: '/chat', component: () => import('pages/ChatPage.vue') },
+            { path: '/create-unnamed', component: () => import('pages/CreateUnnamedChannel.vue') }
         ],
     },
 
